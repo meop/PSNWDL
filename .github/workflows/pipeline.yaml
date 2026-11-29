@@ -111,6 +111,8 @@ jobs:
             echo "$UNFORMATTED"
             exit 1
           fi
+      - name: Markdown format check
+        uses: dprint/check@v2.6
       - name: Generate Wails bindings
         run: wails3 generate bindings -clean=true -ts
       - name: Build and check frontend
