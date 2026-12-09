@@ -588,7 +588,7 @@ func TestSyncTitlePS3IsExact(t *testing.T) {
 		}
 	}
 	if !hasActivity(app, "library", "removed 1 file(s) not advertised") ||
-		!hasActivity(app, "library", "sync queued 2 missing PKG(s)") {
+		!hasActivity(app, "library", "queued 2 update package(s)") {
 		t.Fatal("sync was not narrated")
 	}
 
@@ -727,7 +727,7 @@ func TestLibraryInstallPS3InstallsOnlyNewerPKGs(t *testing.T) {
 	if eboot, _ := os.ReadFile(filepath.Join(hdd0Game, "BLES00001", "USRDIR", "EBOOT.BIN")); string(eboot) != "EBOOT BLES00001 01.00" {
 		t.Fatalf("BLES00001 EBOOT.BIN = %q", eboot)
 	}
-	if !hasActivity(app, "pkg", "Library install complete: 3 PKG(s) installed") {
+	if !hasActivity(app, "pkg", "Installation complete: 3 package(s) installed") {
 		t.Fatal("install was not narrated")
 	}
 	if n, err := pendingTotal(app); err != nil || n != 0 {
@@ -755,7 +755,7 @@ func TestLibraryInstallPS3SurfacesBadPKGs(t *testing.T) {
 	if n, err := pendingTotal(app); err != nil || n != 1 {
 		t.Fatalf("PendingLibraryPKGsPS3 = %d, %v", n, err)
 	}
-	if !hasActivity(app, "pkg", "Library PKG discovery warning") {
+	if !hasActivity(app, "pkg", "Downloaded package could not be read") {
 		t.Fatal("skipped PKG was not narrated")
 	}
 

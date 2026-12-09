@@ -581,7 +581,7 @@ func (a *App) syncRPCS3Title(entry rpcs3.Entry) ([]string, error) {
 		}
 		jobIDs = append(jobIDs, jobID)
 	}
-	a.activity.Infof("library", "%s: sync queued %d missing PKG(s)", entry.TitleID, len(jobIDs))
+	a.activity.Infof("library", "%s: queued %d update package(s)", entry.TitleID, len(jobIDs))
 	return jobIDs, nil
 }
 
@@ -747,7 +747,7 @@ func (a *App) installPendingPKGs(titleID string) (int, error) {
 			continue
 		}
 		titleID := group[0].TitleID
-		a.activity.Infof("pkg", "Installing %d Library PKG(s) for %s", len(group), titleID)
+		a.activity.Infof("pkg", "Installing %d downloaded package(s) for %s", len(group), titleID)
 		for _, pkgInfo := range group {
 			a.activity.Infof("pkg", "Installing %s v%s", pkgInfo.Title, pkgInfo.AppVer)
 			info, extractErr := pkg.Extract(pkgInfo.Path, hdd0Game)
@@ -762,7 +762,7 @@ func (a *App) installPendingPKGs(titleID string) (int, error) {
 			a.activity.Infof("pkg", "Successfully installed %s v%s to %s", pkgInfo.Title, pkgInfo.AppVer, filepath.Join(hdd0Game, info.TitleID))
 		}
 	}
-	a.activity.Infof("pkg", "Library install complete: %d PKG(s) installed", installed)
+	a.activity.Infof("pkg", "Installation complete: %d package(s) installed", installed)
 	return installed, installErr
 }
 
@@ -780,10 +780,10 @@ func (a *App) pendingLibraryPKGsPS3() ([]pkg.DiscoveredPKG, error) {
 	}
 	pkgs, err := pkg.DiscoverPKGs(titleRoot)
 	if err != nil && len(pkgs) == 0 {
-		return nil, fmt.Errorf("discover Library PKGs: %w", err)
+		return nil, fmt.Errorf("read downloaded packages: %w", err)
 	}
 	if err != nil {
-		a.activity.Warnf("pkg", "Library PKG discovery warning: %v", err)
+		a.activity.Warnf("pkg", "Downloaded package could not be read: %v", err)
 	}
 	installedVersions := make(map[string]string)
 	seenVersions := make(map[string]struct{})

@@ -184,8 +184,16 @@ module root to regenerate the TS models/bindings, then rebuild.
 - Shared UI (`Loading`, `EmptyState`) lives in `components/` and is imported
   by pages — don't inline `<p>Loading…</p>` per page.
 
-### Theming
-- To add a new semantic color: add the variable to **both** `:root` and
+### UI copy
++- Use games for RPCS3 entries, title IDs for Sony identifiers, and packages for
++  downloaded files; reserve .pkg for actual filenames and format details.
++- Empty states describe the actual state and the next available action. Keep
++  initial, loading, no-results, filtered-empty and failed states distinct.
++- Pane descriptions explain their purpose without internal terms such as
++  reconciliation, jobs, discovery or configured paths.
++
++### Theming
++- To add a new semantic color: add the variable to **both** `:root` and
   `[data-theme='light']` in `style.css`, then map it under `@theme inline` as
   `--color-<name>: var(--c-<name>)`. Components can then use `bg-<name>` etc.
 

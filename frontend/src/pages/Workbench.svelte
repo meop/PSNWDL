@@ -33,6 +33,7 @@
   import { queuedKey, searchState } from '../app/searchStore.svelte'
   import { formatSize } from '../app/format'
   import EmptyState from '../components/EmptyState.svelte'
+  import Loading from '../components/Loading.svelte'
   import Activity from './Activity.svelte'
 
   interface Props {
@@ -44,7 +45,7 @@
   type Source = 'title' | 'firmware'
   type Title = downloads.Title
   type File = downloads.File
-  const EMULATOR_COLUMN_LABELS = ['Title', 'Status', 'Actions']
+  const EMULATOR_COLUMN_LABELS = ['Game', 'Status', 'Actions']
 
   let { mode, defaultDownload = 'firmware', appConfig }: Props = $props()
   const initialMode = untrack(() => mode)
@@ -85,8 +86,9 @@
   let canSearch = $derived(/^[A-Z]{4}\d{5}$/.test(normalizedID) && !titleState.loading && mode !== 'ps5')
   let canSourceSearch = $derived(source === 'firmware' ? $fetching !== mode : canSearch)
   let cachedFirmware = $derived($cache[mode] ?? null)
-  let downloadColumnLabels = $derived(['Kind', 'Version', source === 'firmware' ? 'Region' : 'Scope', 'Size', 'Action'])
+  let downloadColumnLabels = $derived(['Kind', 'Version', source === 'firmware' ? 'Region' : 'Title ID', 'Size', 'Action'])
   let firmwareLoading = $derived($fetching === mode && !cachedFirmware?.list)
+  let sourceError = $derived((source === 'title' ? titleState.error : null) || downloadError)
   let emulatorSyncActive = $derived(emulatorSyncJobIDs.length > 0)
   let selectedLibraryCount = $derived(libraryState.selected.length)
   $effect(() => {
@@ -257,7 +259,7 @@
           titleState.result = await SearchVita(normalizedID)
           break
         case 'ps5':
-          titleState.error = 'PS5 has no public title-update index'
+          titleState.error = 'Searching for PS5 title updates is not supported.'
           break
       }
     } catch (e) {
@@ -827,7 +829,7 @@
     <div class="workbench-panel-head">
       <div>
         <h2>Downloader</h2>
-        <p>{modeLabel} discovery and queueing</p>
+        <p>Find {modeLabel} updates</p>
       </div>
       <form
         class="flex min-w-0 flex-wrap items-center justify-end gap-2"
@@ -836,38 +838,50 @@
           refreshSource()
         }}
       >
-        <label class="flex w-28 items-center gap-1 text-xs text-muted" class:invisible={source !== 'title' || mode !== 'ps3'}>
+        <label class="flex w-28 items-center gap-1 text-xs text-muted" class:hidden={source !== 'title' || mode !== 'ps3'}>
           <input type="checkbox" bind:checked={includeDRMFree} disabled={source !== 'title' || mode !== 'ps3'} />
           Include DRM-free
         </label>
         <input
           bind:value={titleState.titleID}
-          placeholder="BCUS98114"
+          placeholder={mode === 'ps4' ? 'CUSA00001' : mode === 'ps_vita' ? 'PCSE00001' : 'BCUS98114'}
           aria-label="Title ID"
           maxlength="9"
           disabled={source !== 'title'}
-          class="input header-control h-8 w-32 px-2"
+          class="input header-control h-8 w-28 min-w-0 px-2"
           class:invisible={source !== 'title'}
         />
-        <select bind:value={source} aria-label="Download type" class="input header-control h-8 px-2">
-          <option value="firmware">Firmware</option>
-          {#if mode !== 'ps5'}<option value="title">Title</option>{/if}
+        <select bind:value={source} onchange={() => (downloadError = null)} aria-label="Download type" class="input header-control h-8 px-2">
+          <option value="firmware">Firmware updates</option>
+          {#if mode !== 'ps5'}<option value="title">Title updates</option>{/if}
         </select>
         <button type="submit" disabled={!canSourceSearch} class="btn btn-secondary">Search</button>
       </form>
     </div>
 
-    {#if titleState.error || downloadError}
+    {#if sourceError}
       <div class="border-b border-error/40 bg-error-bg px-3 py-2 text-xs text-error-fg">
-        {titleState.error || downloadError}
+        {sourceError}
       </div>
     {/if}
 
     <div class="min-h-0 flex-1 overflow-auto">
       {#if firmwareLoading}
-        <EmptyState message="Loading latest firmware" />
+        <Loading label="Searching for firmware updates…" />
+      {:else if source === 'title' && titleState.loading && downloadRows.length === 0}
+        <Loading label="Searching for title updates…" />
       {:else if downloadRows.length === 0}
-        <EmptyState message={source === 'title' ? 'Title update results' : 'Latest firmware by region'} />
+        <EmptyState message={
+          sourceError
+            ? 'Select Search to try again.'
+            : source === 'title'
+              ? titleState.result
+                ? `No title updates found for ${titleState.result.id}.`
+                : 'Enter a title ID and select Search to find updates.'
+              : cachedFirmware
+                ? 'No firmware updates found.'
+                : 'Select Search to find firmware updates.'
+        } />
       {:else}
         <table class="data-table table-fixed" style={downloadTableMinWidth ? `min-width: ${downloadTableMinWidth}px` : undefined}>
           <colgroup>
@@ -925,13 +939,13 @@
     <div class="workbench-panel-head">
       <div>
         <h2>Emulator</h2>
-        <p>{mode === 'ps3' ? 'Configured paths and install actions' : 'No actions for this platform'}</p>
+        <p>{mode === 'ps3' ? 'Game updates for RPCS3' : 'RPCS3 integration'}</p>
       </div>
       {#if mode === 'ps3'}
         <div class="flex flex-wrap items-center justify-end gap-2">
           <label class="flex items-center gap-1 text-xs text-muted">
             <input type="checkbox" bind:checked={showMissingInstalls} />
-            Include orphans
+            Show missing games
           </label>
           <button
             onclick={syncAllNeeded}
@@ -947,7 +961,7 @@
             onclick={checkServer}
             disabled={!canCheckServer()}
             class="btn btn-secondary"
-            title="Ask the server again for every title's updates"
+            title="Check for updates to the listed games"
           >
             Check
           </button>
@@ -956,14 +970,12 @@
     </div>
 
     {#if mode !== 'ps3'}
-      <EmptyState message={`No emulator actions for ${modeLabel}`} />
+      <EmptyState message="Emulator integration is available for PS3 through RPCS3." />
     {:else if !emulatorState.cfg}
-      <EmptyState message="Loading emulator settings" />
+      <Loading label="Loading RPCS3 settings…" />
     {:else}
-      {#if isMissingGamesConfig() || isMissingInstallConfig() || emulatorState.loadError || emulatorError || pendingPKGError}
+      {#if (!isMissingGamesConfig() && (emulatorState.loadError || emulatorError)) || pendingPKGError}
         <div class="border-b border-error/40 bg-error-bg px-3 py-2 text-xs text-error-fg">
-          {#if !emulatorState.gamesYMLInput}<div>Invalid setting: games.yml</div>{/if}
-          {#if !emulatorState.hdd0Input}<div>Invalid setting: dev_hdd0/game</div>{/if}
           {#if !isMissingGamesConfig() && (emulatorState.loadError || emulatorError)}
             <div>{emulatorState.loadError || emulatorError}</div>
           {/if}
@@ -971,14 +983,21 @@
         </div>
       {/if}
 
+      {#if isMissingInstallConfig() && !isMissingGamesConfig()}
+        <div class="border-b border-border px-3 py-2 text-xs text-muted">
+          Choose Game packages in Settings → Emulator to install updates.
+        </div>
+      {/if}
       <div class="min-h-0 flex-1 overflow-auto">
-        {#if emulatorState.loading}
-          <EmptyState message="Reconciling emulator library" />
+        {#if isMissingGamesConfig()}
+          <EmptyState message="Choose Game list in Settings → Emulator to show RPCS3 games." />
+        {:else if emulatorState.loading}
+          <Loading label="Loading RPCS3 games…" />
         {:else if emulatorState.rows.length === 0}
-          <EmptyState message="Emulator titles" />
+          <EmptyState message={emulatorState.loadError ? 'No games could be loaded.' : 'No games found in the RPCS3 game list.'} />
         {:else if visibleEmulatorRows.length === 0}
           <EmptyState
-            message={`All ${missingInstallCount} title(s) are missing their install folder — check "Include orphans" to view them`}
+            message={`Game folders were not found for ${missingInstallCount === 1 ? 'this game' : 'these games'}. Select Show missing games to view them.`}
           />
         {:else}
           <table class="data-table table-fixed" style={emulatorTableMinWidth ? `min-width: ${emulatorTableMinWidth}px` : undefined}>
@@ -1047,7 +1066,7 @@
     <div class="workbench-panel-head">
       <div>
         <h2>Library</h2>
-        <p>{modeLabel} downloaded firmware and title updates</p>
+        <p>Downloaded {modeLabel} updates</p>
       </div>
       <div class="flex items-center gap-2">
         <button onclick={deleteSelectedLibrary} disabled={selectedLibraryCount === 0 || libraryState.deleting} class="btn btn-secondary">
@@ -1064,9 +1083,9 @@
 
     <div class="min-h-0 flex-1 overflow-auto">
         {#if libraryState.loading && modeLibraryTitles.length === 0}
-          <EmptyState message="Loading library" />
+          <Loading label="Loading downloaded updates…" />
         {:else if modeLibraryTitles.length === 0}
-          <EmptyState message="Downloaded firmware and title updates" />
+          <EmptyState message="No downloaded updates. Use Downloader to find updates." />
         {:else}
           <div class="divide-y divide-border text-xs" role="tree" aria-label="Downloaded library">
             {#if firmwareLibraryRegions.length > 0}
@@ -1089,7 +1108,7 @@
                     type="checkbox"
                     checked={fileSelectionState(firmwareFiles) === 'all'}
                     indeterminate={fileSelectionState(firmwareFiles) === 'some'}
-                    aria-label={`Select ${mode} firmware`}
+                    aria-label={`Select ${modeLabel} firmware updates`}
                     onchange={(event) => toggleFiles(firmwareFiles, event.currentTarget.checked)}
                   />
                   <div class="min-w-0">
@@ -1178,7 +1197,7 @@
                     type="checkbox"
                     checked={fileSelectionState(titleFiles) === 'all'}
                     indeterminate={fileSelectionState(titleFiles) === 'some'}
-                    aria-label={`Select ${mode} titles`}
+                    aria-label={`Select ${modeLabel} title updates`}
                     onchange={(event) => toggleFiles(titleFiles, event.currentTarget.checked)}
                   />
                   <div class="min-w-0">

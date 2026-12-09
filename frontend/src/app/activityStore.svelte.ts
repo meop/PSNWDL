@@ -5,6 +5,14 @@ import type * as activity from '../../bindings/PSNWDL/internal/activity'
 
 export type LogEntry = activity.Entry
 
+export const ACTIVITY_SCOPE_LABELS: Record<string, string> = {
+  all: 'All', psn: 'PlayStation Network', jobs: 'Downloads', library: 'Library', pkg: 'Packages',
+}
+
+export function activityScopeLabel(scope: string): string {
+  return ACTIVITY_SCOPE_LABELS[scope] ?? scope
+}
+
 export const activityEntries = writable<LogEntry[]>([])
 
 let wired = false
@@ -38,5 +46,5 @@ export const latestActivity = derived(activityEntries, ($entries) =>
 export function formatLogLine(entry: LogEntry): string {
   const ts = new Date(entry.ts).toLocaleTimeString()
   const job = entry.job_id ? ` [${entry.job_id}]` : ''
-  return `${ts} ${entry.level.toUpperCase()} ${entry.scope}${job} ${entry.message}`
+  return `${ts} ${entry.level.toUpperCase()} ${activityScopeLabel(entry.scope)}${job} ${entry.message}`
 }

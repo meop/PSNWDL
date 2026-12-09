@@ -9,6 +9,7 @@
   import { wireActivityEvents, hydrateActivityLog } from './app/activityStore.svelte'
   import { applyStartupWindowSize } from './app/windowSizing'
   import JobQueue from './components/JobQueue.svelte'
+  import Loading from './components/Loading.svelte'
   import Workbench from './pages/Workbench.svelte'
   import Settings from './pages/Settings.svelte'
 
@@ -108,9 +109,9 @@
 
   <main class="min-h-0 grow overflow-hidden bg-bg p-3">
     {#if bootError}
-      <p class="text-sm text-error-fg">Unable to load app config: {bootError}</p>
+      <p class="text-sm text-error-fg">Couldn't load settings: {bootError}</p>
     {:else if !booted || !appConfig}
-      <p class="text-sm text-muted-soft">Loading</p>
+      <Loading label="Loading settings…" />
     {:else}
       <Workbench {mode} {defaultDownload} {appConfig} />
     {/if}

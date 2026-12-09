@@ -41,7 +41,7 @@
 
   async function browsePlatform(mode: string, field: 'title_updates_dir' | 'firmware_dir') {
     if (!cfg) return
-    const selected = await PickDirectory('Select download folder', platformInputs[mode][field] || cfg.storage.library_dir)
+    const selected = await PickDirectory(`Select ${MODES.find((option) => option.value === mode)?.label ?? mode} ${field === 'firmware_dir' ? 'firmware updates' : 'title updates'} folder`, platformInputs[mode][field] || cfg.storage.library_dir)
     if (!selected) return
     platformInputs[mode][field] = selected
     await commitPlatform(mode, field)
@@ -172,7 +172,7 @@
 
   async function browseHDD0Game() {
     if (!cfg) return
-    const picked = await PickDirectory('Select dev_hdd0/game folder', hdd0Input)
+    const picked = await PickDirectory('Select RPCS3 game packages folder', hdd0Input)
     if (!picked) return
     hdd0Input = picked
     await commitHDD0Game()
@@ -252,17 +252,15 @@
 </script>
 
 <div class="page">
-  <h1 class="mb-4 page-title">Settings</h1>
-
   {#if !cfg}
-    <Loading />
+    <Loading label="Loading settings…" />
   {:else}
     <div class="space-y-6">
       {#if saveError}
         <p class="text-sm text-error-fg" role="alert">{saveError}</p>
       {/if}
       <section>
-        <h2 class="mb-2 text-sm font-medium text-fg">Interface</h2>
+        <h1 class="mb-2 page-title">Interface</h1>
         <div class="panel p-4">
           <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
             <label for="theme" class="pt-1 text-muted">Theme</label>
@@ -303,8 +301,8 @@
                 onchange={(e) => setUI('default_download', e.currentTarget.value)}
                 class="input w-full px-2 py-1 text-sm"
               >
-                <option value="firmware">Firmware</option>
-                <option value="title">Title</option>
+                <option value="firmware">Firmware updates</option>
+                <option value="title">Title updates</option>
               </select>
             </div>
             <span></span>
@@ -313,7 +311,7 @@
       </section>
 
       <section>
-        <h2 class="mb-2 text-sm font-medium text-fg">Network</h2>
+        <h1 class="mb-2 page-title">Network</h1>
         <div class="panel p-4">
           <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
             <label for="parallel-downloads" class="pt-1 text-muted">Parallel downloads</label>
@@ -373,12 +371,12 @@
       </section>
 
       <section>
-        <h2 class="mb-2 text-sm font-medium text-fg">Library</h2>
+        <h1 class="mb-2 page-title">Library</h1>
         <div class="space-y-3">
           {#each MODES as platform (platform.value)}
             {#if platformInputs[platform.value]}
               <div>
-                <div class="mb-2 text-xs font-semibold tracking-wide text-muted-soft">{platform.label}</div>
+                <h2 class="mb-2 text-xs font-semibold tracking-wide text-muted-soft">{platform.label}</h2>
                 <div class="panel p-4">
                   <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
                     {#each ['firmware_dir', 'title_updates_dir'] as field}
@@ -411,13 +409,13 @@
       </section>
 
       <section>
-        <h2 class="mb-2 text-sm font-medium text-fg">Emulator</h2>
+        <h1 class="mb-2 page-title">Emulator</h1>
         <div class="space-y-3">
           <div>
-            <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-soft">RPCS3</div>
+            <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-soft">RPCS3</h2>
             <div class="panel p-4">
               <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
-                <label for="games-yml" class="pt-1 text-muted">Games list</label>
+                <label for="games-yml" class="pt-1 text-muted">Game list</label>
                 <div class="col-span-2 flex min-w-0 gap-2">
                   <input
                     id="games-yml"

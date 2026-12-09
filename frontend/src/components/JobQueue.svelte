@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from './EmptyState.svelte'
   import { CancelJob } from '../../bindings/PSNWDL/app'
   import type * as jobs from '../../bindings/PSNWDL/internal/jobs'
   import { activeJobsList } from '../app/jobsStore.svelte'
@@ -27,7 +28,7 @@
 
 <div class="max-h-[calc(100vh-8rem)] overflow-auto bg-surface">
   {#if $activeJobsList.length === 0}
-    <div class="px-4 py-6 text-center text-sm text-muted">Queue is empty</div>
+    <div class="px-1 py-3 text-center"><EmptyState message="No active downloads." /></div>
   {:else}
     <div class="divide-y divide-border">
       {#each $activeJobsList as job (job.id)}
@@ -35,7 +36,7 @@
           <div class="min-w-0 truncate text-fg" title={job.title_name || job.title_id}>
             {job.title_name || job.title_id} <span class="font-mono text-muted-soft">v{job.update?.version}</span>
           </div>
-          <span class="text-muted">{job.state}</span>
+          <span class="text-muted">{String(job.state).charAt(0).toUpperCase() + String(job.state).slice(1)}</span>
           <span class="text-muted">{formatProgress(job)}</span>
           {#if canCancel(job)}
             <button onclick={() => cancelJob(job.id)} class="btn btn-secondary">Cancel</button>

@@ -1,7 +1,7 @@
 import { writable, derived, get } from 'svelte/store'
 import type * as psn from '../../bindings/PSNWDL/internal/psn'
 import { ListFirmware } from '../../bindings/PSNWDL/app'
-import type { Mode } from './types'
+import { MODES, type Mode } from './types'
 
 // Per-mode firmware cache with a freshness timestamp, so switching
 // Firmware -> Search -> Firmware does not re-hit the network every time.
@@ -37,7 +37,7 @@ export async function ensureFirmware(mode: Mode, force = false): Promise<void> {
   fetching.set(mode)
   try {
     const list = await ListFirmware(mode)
-    if (!list) throw new Error(`No firmware list returned for ${mode}`)
+    if (!list) throw new Error(`Could not load firmware updates for ${MODES.find((option) => option.value === mode)?.label ?? mode}.`)
     cache.update((c) => ({ ...c, [mode]: { list, fetchedAt: Date.now() } }))
   } finally {
     fetching.set(null)

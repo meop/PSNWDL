@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { activityEntries, clearActivityLog, formatLogLine } from '../app/activityStore.svelte'
+  import EmptyState from '../components/EmptyState.svelte'
+  import { activityEntries, clearActivityLog, formatLogLine, activityScopeLabel, ACTIVITY_SCOPE_LABELS as SCOPE_LABELS } from '../app/activityStore.svelte'
 
   interface Props {
     embedded?: boolean
@@ -23,13 +24,7 @@
   }
 
   const SCOPE_OPTIONS = ['all', 'psn', 'jobs', 'library', 'pkg']
-  const SCOPE_LABELS: Record<string, string> = {
-    all: 'All',
-    psn: 'PSN',
-    jobs: 'Jobs',
-    library: 'Library',
-    pkg: 'PKG',
-  }
+
 
   let filteredEntries = $derived(
     logEntries.filter((entry) => selectedScope === 'all' || entry.scope === selectedScope)
@@ -61,7 +56,7 @@
   <div class={embedded ? 'workbench-panel-head' : 'page-header flex items-center justify-between gap-3'}>
     <div>
       <h1 class="{embedded ? '' : 'page-title'}">Activity</h1>
-      <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>PSN, jobs, library, and PKG operations</p>
+      <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>Searches, downloads and installs</p>
     </div>
     <div class="flex items-center gap-2">
       <button onclick={() => (paused = !paused)} class="btn btn-secondary w-28 justify-center">
@@ -73,7 +68,7 @@
   </div>
 
   <div class="{embedded ? 'border-b border-border px-3 py-2' : 'mb-3'} flex flex-wrap items-center gap-2">
-    <span class="text-xs text-muted">Scope</span>
+    <span class="text-xs text-muted">Show</span>
     {#each SCOPE_OPTIONS as scope}
       <button
         onclick={() => (selectedScope = scope)}
@@ -89,12 +84,12 @@
     class="{embedded ? 'min-h-0 flex-1 rounded-none border-0' : 'h-[calc(100vh-12rem)]'} overflow-y-auto rounded border border-border bg-inset p-3 font-mono text-xs"
   >
     {#if filteredEntries.length === 0}
-      <p class="text-muted-faint">No activity yet</p>
+      <EmptyState message={selectedScope === 'all' ? 'No activity yet.' : 'No activity for this filter.'} />
     {:else}
       {#each filteredEntries as entry, i (`${entry.ts}-${i}`)}
         <div class="mb-1 {LEVEL_COLORS[entry.level] ?? ''}">
           <span class="opacity-60">{formatTimestamp(entry.ts)}</span>
-          <span class="opacity-60"> {entry.scope}</span>
+          <span class="opacity-60"> {activityScopeLabel(entry.scope)}</span>
           {#if entry.job_id}
             <span class="opacity-60"> [{entry.job_id}]</span>
           {/if}
