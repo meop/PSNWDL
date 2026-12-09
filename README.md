@@ -136,6 +136,10 @@ activity log, and RPCS3 reconcile/download/install flow.
 | [pnpm](https://pnpm.io/) | `packageManager` in `frontend/package.json` | frontend package manager; pnpm switches to it itself |
 | [Wails CLI](https://v3.wails.io) | the Wails module version in `go.mod` | build / dev harness |
 
+Frontend type checking uses TypeScript 7 through `svelte-check --tsgo` and the
+`@typescript/native` npm alias. The TypeScript 6 package remains for Svelte tools
+that consume its JavaScript API; it is not the checker run by `pnpm run check`.
+
 Each version has one source, which CI reads too. Install the matching Wails
 CLI from the repository root:
 
