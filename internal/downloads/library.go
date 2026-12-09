@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -15,11 +16,12 @@ import (
 )
 
 type File struct {
-	Path    string `json:"path"`
-	Name    string `json:"name"`
-	Size    int64  `json:"size"`
-	Version string `json:"version,omitempty"`
-	Kind    string `json:"kind,omitempty"`
+	Path         string `json:"path"`
+	Name         string `json:"name"`
+	Size         int64  `json:"size"`
+	Version      string `json:"version,omitempty"`
+	Kind         string `json:"kind,omitempty"`
+	FirmwareType string `json:"firmware_type,omitempty"`
 }
 
 type Title struct {
@@ -149,6 +151,9 @@ func scanTitle(mode, dir, titleID string) (Title, error) {
 			Size:    info.Size(),
 			Version: layout.FileVersion(relative),
 			Kind:    kindFromName(d.Name()),
+		}
+		if titleID == "firmware" {
+			file.FirmwareType = layout.FirmwareType(relative)
 		}
 		title.FileCount++
 		title.TotalSize += file.Size
@@ -280,8 +285,10 @@ func kindFromName(name string) string {
 	}
 }
 
+var versionNumbers = regexp.MustCompile(`[0-9]+`)
+
 func compareVersion(a, b string) int {
-	left, right := strings.Split(a, "."), strings.Split(b, ".")
+	left, right := versionNumbers.FindAllString(a, -1), versionNumbers.FindAllString(b, -1)
 	for i := 0; i < len(left) || i < len(right); i++ {
 		x, y := 0, 0
 		if i < len(left) {

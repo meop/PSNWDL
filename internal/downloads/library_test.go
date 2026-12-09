@@ -84,3 +84,24 @@ func TestDeletePrunesEmptyTitleDirectories(t *testing.T) {
 		t.Fatalf("library root removed: %v", err)
 	}
 }
+
+func TestScanOrdersPS5FirmwareByAllNumericComponents(t *testing.T) {
+	root := t.TempDir()
+	region := filepath.Join(root, "ps5", "updates", "firmware", "us")
+	for _, version := range []string{"26.04-13.40.00", "26.05-14.01.00", "26.05-14.10.00"} {
+		dir := filepath.Join(region, "[FW-"+version+"]")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "PS5UPDATE.PUP"), []byte("firmware"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	titles, err := Scan(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(titles) != 1 || titles[0].LatestVersion != "26.05-14.10.00" || titles[0].Files[1].Version != "26.05-14.01.00" {
+		t.Fatalf("incorrect firmware order: %+v", titles)
+	}
+}

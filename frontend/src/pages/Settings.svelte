@@ -202,14 +202,10 @@
       await ValidateSettingsPath(kind, path)
       return ''
     } catch (e) {
-      return invalidPathMessage(kind)
+      const label = kind === 'games_yml' ? 'Game list' : kind === 'hdd0_game' ? 'Game packages' : 'Update folder'
+      const message = e instanceof Error ? e.message : String(e)
+      return `${label}: ${message}`
     }
-  }
-
-  function invalidPathMessage(kind: 'games_yml' | 'hdd0_game' | 'storage'): string {
-    if (kind === 'games_yml') return 'Choose an existing file named games.yml'
-    if (kind === 'hdd0_game') return 'Choose an existing dev_hdd0/game folder'
-    return 'Choose a valid folder path'
   }
 
   async function commitParallelDownloads() {
@@ -293,7 +289,7 @@
             </div>
             <span></span>
 
-            <label for="default-download" class="pt-1 text-muted">Default download</label>
+            <label for="default-download" class="pt-1 text-muted">Default update</label>
             <div>
               <select
                 id="default-download"
@@ -311,7 +307,7 @@
       </section>
 
       <section>
-        <h1 class="mb-2 page-title">Network</h1>
+        <h1 class="mb-2 page-title">Downloader</h1>
         <div class="panel p-4">
           <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
             <label for="parallel-downloads" class="pt-1 text-muted">Parallel downloads</label>

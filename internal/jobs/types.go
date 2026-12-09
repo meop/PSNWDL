@@ -27,31 +27,33 @@ const (
 
 // Job is a single download+verify unit; there is no auto-install chain.
 type Job struct {
-	ID          string     `json:"id"`
-	TitleID     string     `json:"title_id"`
-	TitleName   string     `json:"title_name,omitempty"`
-	Mode        string     `json:"mode"`
-	Region      string     `json:"region,omitempty"`
-	Kind        string     `json:"kind,omitempty"`
-	Update      psn.Update `json:"update"`
-	DestPath    string     `json:"dest_path"`
-	State       JobState   `json:"state"`
-	Downloaded  int64      `json:"downloaded"`
-	Error       string     `json:"error,omitempty"`
-	Throughput  float64    `json:"throughput,omitempty"`
-	ETA         int64      `json:"eta,omitempty"`
-	Attempt     int        `json:"attempt,omitempty"`
-	MaxAttempts int        `json:"max_attempts,omitempty"`
+	ID           string     `json:"id"`
+	TitleID      string     `json:"title_id"`
+	TitleName    string     `json:"title_name,omitempty"`
+	Mode         string     `json:"mode"`
+	Region       string     `json:"region,omitempty"`
+	Kind         string     `json:"kind,omitempty"`
+	FirmwareType string     `json:"firmware_type,omitempty"`
+	Update       psn.Update `json:"update"`
+	DestPath     string     `json:"dest_path"`
+	State        JobState   `json:"state"`
+	Downloaded   int64      `json:"downloaded"`
+	Error        string     `json:"error,omitempty"`
+	Throughput   float64    `json:"throughput,omitempty"`
+	ETA          int64      `json:"eta,omitempty"`
+	Attempt      int        `json:"attempt,omitempty"`
+	MaxAttempts  int        `json:"max_attempts,omitempty"`
 }
 
 // Request is the frontend-facing payload to enqueue a job.
 type Request struct {
-	TitleID   string     `json:"title_id"`
-	TitleName string     `json:"title_name,omitempty"`
-	Mode      string     `json:"mode"`
-	Region    string     `json:"region,omitempty"`
-	Kind      string     `json:"kind,omitempty"`
-	Update    psn.Update `json:"update"`
+	TitleID      string     `json:"title_id"`
+	TitleName    string     `json:"title_name,omitempty"`
+	Mode         string     `json:"mode"`
+	Region       string     `json:"region,omitempty"`
+	Kind         string     `json:"kind,omitempty"`
+	FirmwareType string     `json:"firmware_type,omitempty"`
+	Update       psn.Update `json:"update"`
 }
 
 const (

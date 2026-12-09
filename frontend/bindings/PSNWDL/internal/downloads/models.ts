@@ -11,6 +11,7 @@ export class File {
     "size": number;
     "version"?: string;
     "kind"?: string;
+    "firmware_type"?: string;
 
     /** Creates a new File instance. */
     constructor($$source: Partial<File> = {}) {

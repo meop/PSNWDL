@@ -183,16 +183,17 @@ func (q *Queue) Enqueue(parent context.Context, req Request) (string, error) {
 	}
 
 	j := &Job{
-		ID:        q.nextID(),
-		TitleID:   req.TitleID,
-		TitleName: req.TitleName,
-		Mode:      req.Mode,
-		Region:    req.Region,
-		Kind:      kind,
-		Update:    req.Update,
-		DestPath:  dest,
-		State:     StateQueued,
-		Attempt:   1,
+		ID:           q.nextID(),
+		TitleID:      req.TitleID,
+		TitleName:    req.TitleName,
+		Mode:         req.Mode,
+		Region:       req.Region,
+		Kind:         kind,
+		FirmwareType: req.FirmwareType,
+		Update:       req.Update,
+		DestPath:     dest,
+		State:        StateQueued,
+		Attempt:      1,
 	}
 	j.MaxAttempts = q.retryLimit() + 1
 
@@ -316,12 +317,13 @@ func (q *Queue) Retry(ctx context.Context, id string) error {
 	}
 	partPath := j.DestPath + ".part"
 	newReq := Request{
-		TitleID:   j.TitleID,
-		TitleName: j.TitleName,
-		Mode:      j.Mode,
-		Region:    j.Region,
-		Kind:      j.Kind,
-		Update:    j.Update,
+		TitleID:      j.TitleID,
+		TitleName:    j.TitleName,
+		Mode:         j.Mode,
+		Region:       j.Region,
+		Kind:         j.Kind,
+		FirmwareType: j.FirmwareType,
+		Update:       j.Update,
 	}
 	q.mu.Unlock()
 
@@ -722,7 +724,7 @@ func (q *Queue) destinationPath(req Request) (string, error) {
 		if region == "" || layout.CleanName(region) != region || strings.ContainsAny(region, `/\\`) {
 			return "", fmt.Errorf("invalid firmware region %q", req.Region)
 		}
-		rel, err := layout.FirmwareRelative(req.Update.Version, req.Update.URL)
+		rel, err := layout.FirmwareRelative(req.Update.Version, req.Update.URL, req.FirmwareType)
 		if err != nil {
 			return "", err
 		}

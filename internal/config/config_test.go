@@ -187,3 +187,22 @@ func TestSaveAndLoadReportFilesystemErrors(t *testing.T) {
 		t.Fatal("Load that cannot write defaults returned no error")
 	}
 }
+
+func TestLoadPreservesLegacyVitaDefaultMode(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	data := []byte("[ui]\ndefault_mode = 'psvita'\n")
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.UI.DefaultMode != "ps_vita" {
+		t.Fatalf("default mode = %s", cfg.UI.DefaultMode)
+	}
+	unchanged, err := os.ReadFile(path)
+	if err != nil || string(unchanged) != string(data) {
+		t.Fatalf("load rewrote config: %v", err)
+	}
+}

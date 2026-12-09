@@ -194,3 +194,37 @@ func TestSetWhileEventsArriveDoesNotDeadlock(t *testing.T) {
 	close(stop)
 	<-writing
 }
+
+func TestMissingRootIgnoresSiblingsAndFollowsCreation(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "missing", "updates", "title")
+	changes := startWatcher(t, Target{Kind: "library", Root: root, Depth: 2})
+	writeFile(t, filepath.Join(base, "unrelated", "game", "data.bin"), "ignore")
+	expectQuiet(t, changes)
+	if _, err := os.Stat(root); !os.IsNotExist(err) {
+		t.Fatalf("watching created a missing root: %v", err)
+	}
+	writeFile(t, filepath.Join(root, "Game", "[TU-01.00]", "update.pkg"), "package")
+	expectChange(t, changes, "library")
+	expectQuiet(t, changes)
+	writeFile(t, filepath.Join(root, "Game", "[TU-01.00]", "update.pkg"), "changed package")
+	expectChange(t, changes, "library")
+}
+
+func TestRootRecreatedWithoutResettingTargets(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "title")
+	if err := os.Mkdir(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	changes := startWatcher(t, Target{Kind: "library", Root: root, Depth: 2})
+	if err := os.Remove(root); err != nil {
+		t.Fatal(err)
+	}
+	expectChange(t, changes, "library")
+	expectQuiet(t, changes)
+	writeFile(t, filepath.Join(root, "Game", "update.pkg"), "package")
+	expectChange(t, changes, "library")
+	expectQuiet(t, changes)
+	writeFile(t, filepath.Join(root, "Game", "update.pkg"), "changed package")
+	expectChange(t, changes, "library")
+}

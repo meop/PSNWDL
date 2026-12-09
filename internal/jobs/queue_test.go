@@ -420,7 +420,7 @@ func TestDownloadLimiterRejectsCanceledContext(t *testing.T) {
 	}
 }
 
-func TestRetryFirmwarePreservesRegion(t *testing.T) {
+func TestRetryFirmwarePreservesRegionAndType(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 	}))
@@ -428,13 +428,14 @@ func TestRetryFirmwarePreservesRegion(t *testing.T) {
 
 	q := NewQueue(config.Network{}, t.TempDir(), NoopEmitter{}, activity.NewSink(NoopEmitter{}))
 	q.jobs["job-failed"] = &Job{
-		ID:      "job-failed",
-		TitleID: "firmware",
-		Mode:    "ps3",
-		Region:  "us",
-		Kind:    KindFirmware,
-		Update:  psn.Update{Version: "4.93", URL: server.URL + "/PS3UPDAT.PUP"},
-		State:   StateFailed,
+		ID:           "job-failed",
+		TitleID:      "firmware",
+		Mode:         "ps4",
+		Region:       "us",
+		Kind:         KindFirmware,
+		FirmwareType: "Recovery",
+		Update:       psn.Update{Version: "4.93", URL: server.URL + "/PS3UPDAT.PUP"},
+		State:        StateFailed,
 	}
 
 	if err := q.Retry(context.Background(), "job-failed"); err != nil {
@@ -446,7 +447,7 @@ func TestRetryFirmwarePreservesRegion(t *testing.T) {
 		t.Fatalf("job count = %d, want 2", len(jobs))
 	}
 	for _, job := range jobs {
-		if job.ID != "job-failed" && job.Region != "us" {
+		if job.ID != "job-failed" && (job.Region != "us" || job.FirmwareType != "Recovery") {
 			t.Fatalf("retried firmware region = %q, want us", job.Region)
 		}
 		if job.ID != "job-failed" {
@@ -458,6 +459,7 @@ func TestRetryFirmwarePreservesRegion(t *testing.T) {
 func TestDestinationPathRejectsUnsafeInput(t *testing.T) {
 	q := NewQueue(config.Network{}, t.TempDir(), NoopEmitter{}, activity.NewSink(NoopEmitter{}))
 	tests := []Request{
+		{TitleID: "firmware", Mode: "ps4", Region: "us", Kind: KindFirmware, FirmwareType: "../outside", Update: psn.Update{Version: "13.52", URL: "https://example.com/PS4UPDATE.PUP"}},
 		{TitleID: `..\\outside`, Mode: "ps3", Update: psn.Update{Version: "01.00", URL: "https://example.com/a.pkg"}},
 		{TitleID: "BCUS98114", Mode: `..\\outside`, Update: psn.Update{Version: "01.00", URL: "https://example.com/a.pkg"}},
 		{TitleID: "BCUS98114", Mode: "ps3", Kind: "unknown", Update: psn.Update{Version: "01.00", URL: "https://example.com/a.pkg"}},

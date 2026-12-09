@@ -48,8 +48,8 @@ func New(delay time.Duration, onChange func(kind string)) (*Watcher, error) {
 	return &Watcher{delay: delay, onChange: onChange, timers: map[string]*time.Timer{}}, nil
 }
 
-// Set replaces the watched targets. A target whose root does not exist is
-// skipped; it is picked up by the next Set.
+// Set replaces the watched targets. Missing roots are followed through their
+// nearest existing ancestor without recursively watching unrelated siblings.
 func (w *Watcher) Set(targets []Target) {
 	cleaned := make([]Target, 0, len(targets))
 	for _, target := range targets {
@@ -66,7 +66,7 @@ func (w *Watcher) Set(targets []Target) {
 	}
 	go w.loop(fsw)
 	for _, target := range cleaned {
-		addTree(fsw, target.Root, target.Depth)
+		addTarget(fsw, target)
 	}
 
 	w.mu.Lock()
@@ -100,6 +100,30 @@ func (w *Watcher) Close() error {
 		return nil
 	}
 	return fsw.Close()
+}
+
+// addTarget follows only the path to a missing root. A parent watch also lets
+// the target recover after its root is removed and recreated.
+func addTarget(fsw *fsnotify.Watcher, target Target) {
+	root := filepath.Clean(target.Root)
+	chain := []string{root}
+	for dir := filepath.Dir(root); ; dir = filepath.Dir(dir) {
+		chain = append(chain, dir)
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			break
+		}
+		if filepath.Dir(dir) == dir {
+			return
+		}
+	}
+	// Watch each parent before inspecting its child, so creation cannot fall
+	// into the gap between the existence check and watch registration.
+	for i := len(chain) - 1; i > 0; i-- {
+		if err := fsw.Add(chain[i]); err != nil {
+			return
+		}
+	}
+	addTree(fsw, root, target.Depth)
 }
 
 // addTree watches dir and its subdirectories down to depth levels.
@@ -166,6 +190,11 @@ func (w *Watcher) handle(fsw *fsnotify.Watcher, event fsnotify.Event) {
 	for _, target := range w.targets {
 		level, ok := levelBelow(target.Root, path)
 		if !ok || level == 0 {
+			if _, ancestor := levelBelow(path, target.Root); ancestor &&
+				(event.Has(fsnotify.Create) || event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename)) {
+				go addTarget(fsw, target)
+				w.schedule(target.Kind)
+			}
 			continue
 		}
 		if target.Name != "" {

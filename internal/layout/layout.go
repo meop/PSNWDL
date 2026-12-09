@@ -16,6 +16,8 @@ var titleIDPattern = regexp.MustCompile(`\[([A-Z]{4}[0-9]{5})\]`)
 var bareTitleID = regexp.MustCompile(`^[A-Z]{4}[0-9]{5}$`)
 var reservedName = regexp.MustCompile(`(?i)^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$`)
 var partPattern = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)*) part ([1-9][0-9]*)$`)
+var partFolderPattern = regexp.MustCompile(`(?:^|/)\[PART-([1-9][0-9]*)\](?:/|$)`)
+var firmwareKindPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 var versionPattern = regexp.MustCompile(`^[0-9]+(?:[.-][0-9]+)*$`)
 
 func TitleID(name string) string {
@@ -87,8 +89,29 @@ func PackageRelative(version, rawURL string, drmFree bool) (string, error) {
 	return packageRelative("TU", version, rawURL, drmFree)
 }
 
-func FirmwareRelative(version, rawURL string) (string, error) {
-	return packageRelative("FW", version, rawURL, false)
+func FirmwareRelative(version, rawURL string, variant ...string) (string, error) {
+	rel, err := packageRelative("FW", version, rawURL, false)
+	if err != nil {
+		return "", err
+	}
+	if len(variant) == 0 || variant[0] == "" || strings.EqualFold(variant[0], "Firmware") {
+		return rel, nil
+	}
+	kind := strings.ToLower(variant[0])
+	if !firmwareKindPattern.MatchString(kind) {
+		return "", fmt.Errorf("invalid firmware type %q", variant[0])
+	}
+	return filepath.Join(filepath.Dir(rel), "[TYPE-"+kind+"]", filepath.Base(rel)), nil
+}
+
+// FirmwareType reads only the optional variant folder; versions stay native.
+func FirmwareType(relative string) string {
+	for _, part := range strings.Split(filepath.ToSlash(relative), "/") {
+		if strings.HasPrefix(part, "[TYPE-") && strings.HasSuffix(part, "]") {
+			return strings.TrimSuffix(strings.TrimPrefix(part, "[TYPE-"), "]")
+		}
+	}
+	return "firmware"
 }
 
 func packageRelative(prefix, version, rawURL string, drmFree bool) (string, error) {
@@ -129,7 +152,7 @@ func FileVersion(path string) string {
 			if strings.HasPrefix(part, prefix) && strings.HasSuffix(part, "]") {
 				version := strings.TrimSuffix(strings.TrimPrefix(part, prefix), "]")
 				if versionPattern.MatchString(version) {
-					if match := regexp.MustCompile(`(?:^|/)\[PART-([1-9][0-9]*)\](?:/|$)`).FindStringSubmatch(filepath.ToSlash(path)); len(match) > 0 {
+					if match := partFolderPattern.FindStringSubmatch(filepath.ToSlash(path)); len(match) > 0 {
 						version += " part " + match[1]
 					}
 					if strings.Contains(filepath.ToSlash(path), "/drm-free/") {

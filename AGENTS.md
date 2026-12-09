@@ -20,7 +20,9 @@ cd frontend && pnpm run build && pnpm run check
 cd .. && wails3 build
 ```
 
-This mirrors CI's `validate` job step for step — CI has a dedicated "Verify Go
+CI also runs `go test -race -coverprofile=coverage.out ./...` on Linux; run the
+Linux race check when changing concurrent state (Windows requires a C compiler
+for `-race`). This mirrors CI's `validate` job — CI has a dedicated "Verify Go
 formatting" step (`gofmt -l`) that `go build`/`go vet`/`go test` do **not**
 substitute for; a struct-tag alignment change or similar can pass all three
 and still fail CI. Run `gofmt -l -w` on every `.go` file you touch, and rerun
@@ -166,6 +168,8 @@ module root to regenerate the TS models/bindings, then rebuild.
 
 ### Go
 - Idiomatic Go; `gofmt` formatting. Table-driven tests where it makes sense.
+- Runtime config/client snapshots are immutable and read under `cfgMu`. Clone
+  incoming config maps before publishing them; callers may keep editing their copy.
 - Errors are wrapped with `%w` and returned; never swallowed silently
   (`if err := f(); err == nil { ... }` was a real bug — don't repeat it).
 - `internal/` packages should not import `app.go` (no circular deps). The App

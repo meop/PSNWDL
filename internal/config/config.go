@@ -95,6 +95,10 @@ func Load(path string) (*Config, error) {
 	if err := toml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse config: %w", err)
 	}
+	// Preserve saved preferences from releases that used the old Vita key.
+	if cfg.UI.DefaultMode == "psvita" {
+		cfg.UI.DefaultMode = "ps_vita"
+	}
 	if cfg.HomeDir == "" {
 		cfg.HomeDir, _ = os.UserHomeDir()
 	}

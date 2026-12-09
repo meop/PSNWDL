@@ -19,6 +19,7 @@ export class Job {
     "mode": string;
     "region"?: string;
     "kind"?: string;
+    "firmware_type"?: string;
     "update": psn$0.Update;
     "dest_path": string;
     "state": JobState;
@@ -60,10 +61,10 @@ export class Job {
      * Creates a new Job instance from a string or object.
      */
     static createFrom($$source: any = {}): Job {
-        const $$createField6_0 = $$createType0;
+        const $$createField7_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("update" in $$parsedSource) {
-            $$parsedSource["update"] = $$createField6_0($$parsedSource["update"]);
+            $$parsedSource["update"] = $$createField7_0($$parsedSource["update"]);
         }
         return new Job($$parsedSource as Partial<Job>);
     }
@@ -94,6 +95,7 @@ export class Request {
     "mode": string;
     "region"?: string;
     "kind"?: string;
+    "firmware_type"?: string;
     "update": psn$0.Update;
 
     /** Creates a new Request instance. */
@@ -115,10 +117,10 @@ export class Request {
      * Creates a new Request instance from a string or object.
      */
     static createFrom($$source: any = {}): Request {
-        const $$createField5_0 = $$createType0;
+        const $$createField6_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("update" in $$parsedSource) {
-            $$parsedSource["update"] = $$createField5_0($$parsedSource["update"]);
+            $$parsedSource["update"] = $$createField6_0($$parsedSource["update"]);
         }
         return new Request($$parsedSource as Partial<Request>);
     }

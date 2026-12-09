@@ -83,3 +83,73 @@ func TestGetConfigDoesNotExposeRunningStorageMap(t *testing.T) {
 		t.Fatal("map aliases running configuration")
 	}
 }
+
+func TestEmulatorStorageOverlapRejectedOnSaveAndExternalReload(t *testing.T) {
+	app, configPath := startTestApp(t, "")
+	before := app.GetConfig()
+	_, gamePackages := makeRPCS3Paths(t)
+	for _, root := range []string{gamePackages, filepath.Join(gamePackages, "updates"), filepath.Dir(gamePackages)} {
+		next := app.GetConfig()
+		next.RPCS3.HDD0Game = gamePackages
+		next.Storage.Platforms["ps3"] = config.PlatformStorage{TitleUpdatesDir: root}
+		if err := app.SaveConfig(&next); err == nil {
+			t.Fatalf("save accepted overlap: %s", root)
+		}
+		if err := config.Save(configPath, &next); err != nil {
+			t.Fatal(err)
+		}
+		app.reloadConfigFile()
+		if !reflect.DeepEqual(app.GetConfig(), before) {
+			t.Fatal("external edit applied unsafe storage")
+		}
+	}
+}
+
+func TestSaveConfigDoesNotKeepCallerConfiguration(t *testing.T) {
+	app, _ := startTestApp(t, "")
+	next := app.GetConfig()
+	next.UI.Theme = "dark"
+	if err := app.SaveConfig(&next); err != nil {
+		t.Fatal(err)
+	}
+	next.UI.Theme = "light"
+	next.Storage.Platforms["ps3"] = config.PlatformStorage{TitleUpdatesDir: "caller changed this"}
+	got := app.GetConfig()
+	if got.UI.Theme != "dark" || got.Storage.Platforms["ps3"].TitleUpdatesDir != "" {
+		t.Fatal("caller changed the running configuration after SaveConfig")
+	}
+}
+
+func TestFirmwareVariantsWithSameFilenameStaySeparate(t *testing.T) {
+	server := newPKGServer(t)
+	app, _ := startTestAppWith(t, "", &fakePSN{})
+	for _, variant := range []string{"Firmware", "Recovery"} {
+		update := server.update("13.52", variant+"/PS4UPDATE.PUP", []byte(variant))
+		id, err := app.EnqueueDownload(jobs.Request{TitleID: "firmware", Mode: "ps4", Region: "us", Kind: jobs.KindFirmware, FirmwareType: variant, Update: update})
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitForJob(t, app, id, jobs.StateDone)
+	}
+	titles, err := app.ListDownloadLibrary()
+	if err != nil || len(titles) != 1 || len(titles[0].Files) != 2 {
+		t.Fatalf("%+v, %v", titles, err)
+	}
+	seen := map[string]bool{}
+	for _, file := range titles[0].Files {
+		data, err := os.ReadFile(file.Path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if file.FirmwareType == "recovery" && string(data) != "Recovery" {
+			t.Fatal("recovery overwritten")
+		}
+		if file.FirmwareType == "firmware" && string(data) != "Firmware" {
+			t.Fatal("firmware overwritten")
+		}
+		seen[file.FirmwareType] = true
+	}
+	if !seen["firmware"] || !seen["recovery"] {
+		t.Fatal("firmware types lost in scan")
+	}
+}

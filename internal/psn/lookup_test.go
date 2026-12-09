@@ -286,13 +286,25 @@ func TestFirmwareRequestsHonorCancellation(t *testing.T) {
 		activity: activity.NewSink(nil),
 	}
 	list, err := client.LookupPS4Firmware(ctx)
-	if err != nil || len(list.Entries) != 0 {
-		t.Fatalf("canceled lookup = %+v, %v; want an empty list", list, err)
+	if !errors.Is(err, context.Canceled) || list != nil {
+		t.Fatalf("canceled lookup = %+v, %v; want context.Canceled", list, err)
 	}
 	if client.contentLength(ctx, "https://example.com/x") != 0 {
 		t.Fatal("contentLength of a canceled request should be 0")
 	}
 	if client.contentLength(context.Background(), "::bad url") != 0 {
 		t.Fatal("contentLength of a bad URL should be 0")
+	}
+}
+
+func TestFirmwareAllRegionsFailReturnsErrorInsteadOfNoResults(t *testing.T) {
+	client, _ := (&fakeCDN{}).client()
+	for _, lookup := range []func(*Client, context.Context) (*FirmwareList, error){
+		(*Client).LookupPS3Firmware, (*Client).LookupPS4Firmware,
+		(*Client).LookupPS5Firmware, (*Client).LookupVitaFirmware,
+	} {
+		if list, err := lookup(client, context.Background()); err == nil || list != nil {
+			t.Fatalf("failed lookup treated as no results: %+v, %v", list, err)
+		}
 	}
 }

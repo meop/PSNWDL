@@ -444,6 +444,7 @@ new settings. Stop active downloads before changing a shared archive's location.
 <title_updates_dir>/Game name [BCUS98114]/[TU-01.05]/original-Sony-name.pkg
 <title_updates_dir>/Game name [BCUS98114]/[TU-01.05]/drm-free/alternate-name.pkg
 <firmware_dir>/us/[FW-4.93]/PS3UPDAT.PUP
+<firmware_dir>/us/[FW-13.52]/[TYPE-recovery]/PS4UPDATE.PUP
 ```
 
 Names put the human title first and the verified title ID last. An existing
@@ -452,6 +453,9 @@ Sony's; multiple matches are an error. Version folders carry metadata while
 publisher filenames remain unchanged. Packages sharing a version stay distinct.
 PS4 manifest pieces use `[TU-version]/[PART-number]/original-piece.pkg`; PS5
 firmware retains its native dotted/hyphenated version in `[FW-version]`.
+Nonstandard firmware variants use a `[TYPE-recovery]`, `[TYPE-fonts]` or
+`[TYPE-preinst]` subfolder, so identical publisher filenames cannot collide with
+normal firmware. Vita auxiliary firmware uses Sony's `spkg_version` metadata.
 Scanning, reactive Download matches, Library deletion, RPCS3 reconciliation and
 explicit installation all use these effective roots. File watching includes
 custom paths and newly created version folders; changes do not trigger PSN

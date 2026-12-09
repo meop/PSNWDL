@@ -46,6 +46,9 @@ func (c *Client) LookupPS3Firmware(ctx context.Context) (*FirmwareList, error) {
 	results := c.fetchFirmwareRegions(ctx, "PS3", func(region string) ([]FirmwareEntry, error) {
 		return c.fetchPS3FirmwareTXT(ctx, fmt.Sprintf(ps3FirmwareEndpoint, region, region), region)
 	})
+	if err := firmwareRegionsError(ctx, results); err != nil {
+		return nil, err
+	}
 	for _, result := range results {
 		if result.err != nil {
 			// A region being unavailable is expected — skip and continue.
@@ -207,6 +210,9 @@ func (c *Client) lookupXMLFirmware(ctx context.Context, console, endpoint, token
 		}
 		return c.fetchFirmwareXML(ctx, url, region, console)
 	})
+	if err := firmwareRegionsError(ctx, results); err != nil {
+		return nil, err
+	}
 	for _, result := range results {
 		if result.err != nil {
 			c.activity.Warnf("psn", "%s firmware %s: unreachable (%v)", console, result.region, result.err)
@@ -307,8 +313,9 @@ type fwUpdateData struct {
 }
 
 type fwImage struct {
-	Size int64  `xml:"size,attr"`
-	URL  string `xml:",chardata"`
+	Version string `xml:"spkg_version,attr"`
+	Size    int64  `xml:"size,attr"`
+	URL     string `xml:",chardata"`
 }
 
 type fwSystemPUP struct {
@@ -457,6 +464,9 @@ func firmwareEntry(region, typ, version string, image fwImage) (FirmwareEntry, b
 		typ = "Firmware"
 	}
 	if version == "" {
+		version = strings.TrimSpace(image.Version)
+	}
+	if version == "" {
 		version = imageVersionFallback(rawURL)
 	}
 	return FirmwareEntry{
@@ -508,4 +518,19 @@ func imageVersionFallback(rawURL string) string {
 		return strings.TrimSpace(parts[len(parts)-2])
 	}
 	return ""
+}
+
+func firmwareRegionsError(ctx context.Context, results []firmwareRegionResult) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	for _, result := range results {
+		if result.err == nil {
+			return nil
+		}
+	}
+	if len(results) > 0 {
+		return fmt.Errorf("could not load firmware updates from any region: %w", results[0].err)
+	}
+	return fmt.Errorf("no firmware regions configured")
 }

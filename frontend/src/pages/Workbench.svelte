@@ -293,6 +293,7 @@
       title_name: row.titleName,
       mode,
       region: row.region || '',
+      firmware_type: row.kind === 'Firmware' ? row.type || 'Firmware' : '',
       kind:
         row.kind === 'Firmware'
           ? 'firmware'
@@ -572,19 +573,30 @@
         (row.kind !== 'Firmware' || title.region === row.region)
     )
     if (!cachedTitle) return false
-    const filename = decodeURIComponent(new URL(row.url).pathname.split('/').pop() || '')
+    const filename = updateFilename(row.url)
     const version = row.kind === 'DRM-free' ? `${row.version}_drm_free` : row.version
-    return (cachedTitle.files ?? []).some((file) => file.version === version && file.name === filename)
+    return (cachedTitle.files ?? []).some((file) => file.version === version && file.name === filename &&
+      (!row.size || file.size === row.size) &&
+      (row.kind !== 'Firmware' || (file.firmware_type || 'firmware').toLowerCase() === (row.type || 'Firmware').toLowerCase()))
+  }
+
+  function updateFilename(url: string): string | null {
+    try {
+      return decodeURIComponent(new URL(url).pathname.split('/').pop() || '')
+    } catch {
+      return null
+    }
   }
 
   function applyLibraryStateToRow(row: library.Row): library.Row {
     const updates = row.updates ?? []
-    if (updates.length === 0 && row.status !== library.Status.StatusNone) return row
-    const uniqueUpdates = [...new Map(updates.map((update) => [update.url, update])).values()]
+    if (row.status === library.Status.StatusUnreachable ||
+      (updates.length === 0 && row.status !== library.Status.StatusNone)) return row
+    const uniqueUpdates = [...new Map(updates.map((update) => [`${update.version}:${updateFilename(update.url) ?? update.url}`, update])).values()]
     const localFiles =
       libraryState.titles.find((title) => title.mode === 'ps3' && title.title_id === row.title_id)?.files ?? []
     const downloadedCount = uniqueUpdates.filter((update) =>
-      localFiles.some((file) => file.version === update.version && file.name === decodeURIComponent(new URL(update.url).pathname.split('/').pop() || '') && (!update.size || file.size === update.size))
+      localFiles.some((file) => file.version === update.version && file.name === updateFilename(update.url) && (!update.size || file.size === update.size))
     ).length
     return new library.Row({
       ...row,
@@ -705,7 +717,8 @@
   function downloadActionLabel(row: library.Row): string {
     if (titleDownloadInProgress(row.title_id)) return 'Downloading'
     if (row.status === library.Status.StatusUnreachable) return 'Blocked'
-    if (row.status === library.Status.StatusAllDownloaded || row.status === library.Status.StatusNone) return 'Downloaded'
+    if (row.status === library.Status.StatusNone) return 'No updates'
+    if (row.status === library.Status.StatusAllDownloaded) return 'Downloaded'
     return 'Download'
   }
 
@@ -730,7 +743,8 @@
   function installActionLabel(row: library.Row): string {
     if (titleInstalling(row.title_id)) return 'Installing'
     if (pendingPKGs(row.title_id) > 0) return 'Install'
-    return row.downloaded_count > 0 || row.status === library.Status.StatusNone ? 'Installed' : 'Install'
+    if (row.status === library.Status.StatusNone) return 'No updates'
+    return row.downloaded_count > 0 ? 'Installed' : 'Install'
   }
 
   function measureColumns(event: Event, table: 'download' | 'emulator'): { widths: number[]; total: number } {
@@ -797,7 +811,8 @@
 
   function labelForFile(file: File): string {
     const version = file.version ? `v${file.version}` : 'unknown version'
-    return `${version} · ${formatSize(file.size)}`
+    const variant = file.firmware_type && file.firmware_type !== 'firmware' ? `${file.firmware_type} · ` : ''
+    return `${variant}${version} · ${formatSize(file.size)}`
   }
 
   function parentPath(path: string): string {
@@ -819,8 +834,8 @@
     all_downloaded: 'All downloaded',
     some_downloaded: 'Some downloaded',
     none_downloaded: 'None downloaded',
-    none: 'None found',
-    unreachable: 'Server unreachable',
+    none: 'No updates',
+    unreachable: 'Check failed',
   }
 </script>
 
