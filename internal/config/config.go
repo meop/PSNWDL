@@ -59,7 +59,7 @@ func Default() *Config {
 	return &Config{
 		Storage: Storage{
 			LibraryDir: libraryDir,
-			Platforms:  map[string]PlatformStorage{"ps3": {}, "ps4": {}, "ps5": {}, "psvita": {}},
+			Platforms:  map[string]PlatformStorage{"ps3": {}, "ps4": {}, "ps5": {}, "ps_vita": {}},
 		},
 		Network: Network{
 			ParallelDownloads: 5,

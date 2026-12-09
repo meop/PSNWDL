@@ -51,7 +51,7 @@ func ScanStorage(storage config.Storage) ([]Title, error) {
 		return nil, err
 	}
 	titles := []Title{}
-	for _, mode := range []string{"ps3", "ps4", "ps5", "psvita"} {
+	for _, mode := range []string{"ps3", "ps4", "ps5", "ps_vita"} {
 		firmwareDir := storage.FirmwareRoot(mode)
 		regionEntries, err := os.ReadDir(firmwareDir)
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {

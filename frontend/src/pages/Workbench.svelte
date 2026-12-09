@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import type { Mode } from '../app/types'
+  import { MODES, type Mode } from '../app/types'
   import {
     AutoDetectGamesYML,
     DeleteLibraryItems,
@@ -54,9 +54,10 @@
     ps3: normalizedSource(initialDefaultDownload, 'ps3'),
     ps4: normalizedSource(initialDefaultDownload, 'ps4'),
     ps5: 'firmware',
-    psvita: normalizedSource(initialDefaultDownload, 'psvita'),
+    ps_vita: normalizedSource(initialDefaultDownload, 'ps_vita'),
   })
   let source = $state<Source>(sourceByMode[initialMode])
+  let modeLabel = $derived(MODES.find((option) => option.value === mode)?.label ?? mode)
   let downloadError = $state<string | null>(null)
   let emulatorError = $state<string | null>(null)
   let syncingAll = $state(false)
@@ -186,7 +187,7 @@
           key: firmwareKey(entry),
           kind: 'Firmware',
           titleId: 'firmware',
-          titleName: `${mode.toUpperCase()} ${entry.type || 'Firmware'} ${entry.version}`,
+          titleName: `${modeLabel} ${entry.type || 'Firmware'} ${entry.version}`,
           version: entry.version,
           size: entry.size || 0,
           url: entry.url,
@@ -252,7 +253,7 @@
         case 'ps4':
           titleState.result = await SearchPS4(normalizedID)
           break
-        case 'psvita':
+        case 'ps_vita':
           titleState.result = await SearchVita(normalizedID)
           break
         case 'ps5':
@@ -823,10 +824,10 @@
 
 <div class="workbench">
   <section class="downloader-panel panel flex min-h-0 flex-col overflow-hidden">
-    <div class="panel-head">
+    <div class="workbench-panel-head">
       <div>
         <h2>Downloader</h2>
-        <p>{mode.toUpperCase()} discovery and queueing</p>
+        <p>{modeLabel} discovery and queueing</p>
       </div>
       <form
         class="flex min-w-0 flex-wrap items-center justify-end gap-2"
@@ -921,7 +922,7 @@
   </section>
 
   <section class="emulator-panel panel flex min-h-0 flex-col overflow-hidden">
-    <div class="panel-head">
+    <div class="workbench-panel-head">
       <div>
         <h2>Emulator</h2>
         <p>{mode === 'ps3' ? 'Configured paths and install actions' : 'No actions for this platform'}</p>
@@ -955,7 +956,7 @@
     </div>
 
     {#if mode !== 'ps3'}
-      <EmptyState message={`No emulator actions for ${mode.toUpperCase()}`} />
+      <EmptyState message={`No emulator actions for ${modeLabel}`} />
     {:else if !emulatorState.cfg}
       <EmptyState message="Loading emulator settings" />
     {:else}
@@ -1043,10 +1044,10 @@
   </section>
 
   <section class="library-panel panel flex min-h-0 flex-col overflow-hidden">
-    <div class="panel-head">
+    <div class="workbench-panel-head">
       <div>
         <h2>Library</h2>
-        <p>{mode.toUpperCase()} downloaded firmware and title updates</p>
+        <p>{modeLabel} downloaded firmware and title updates</p>
       </div>
       <div class="flex items-center gap-2">
         <button onclick={deleteSelectedLibrary} disabled={selectedLibraryCount === 0 || libraryState.deleting} class="btn btn-secondary">
@@ -1285,29 +1286,6 @@
     grid-area: library;
   }
 
-  .panel-head {
-    display: flex;
-    min-height: 3.5rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    border-bottom: 1px solid var(--c-border);
-    padding: 0.75rem;
-  }
-
-  .panel-head h2 {
-    color: var(--c-fg-strong);
-    font-size: 0.95rem;
-    font-weight: 650;
-    line-height: 1.2;
-  }
-
-  .panel-head p {
-    color: var(--c-muted-soft);
-    font-size: 0.75rem;
-    line-height: 1.2;
-    margin-top: 0.15rem;
-  }
 
   table {
     border-collapse: collapse;

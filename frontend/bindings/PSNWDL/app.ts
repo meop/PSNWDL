@@ -94,7 +94,7 @@ export function ListDownloadLibrary(): $CancellablePromise<downloads$0.Title[]> 
 
 /**
  * ListFirmware fetches the region-fanned firmware list for the given mode.
- * Modes: "ps3" | "ps4" | "ps5" | "psvita".
+ * Modes: "ps3" | "ps4" | "ps5" | "ps_vita".
  */
 export function ListFirmware(mode: string): $CancellablePromise<psn$0.FirmwareList | null> {
     return $Call.ByID(3950208416, mode).then(($result: any) => {

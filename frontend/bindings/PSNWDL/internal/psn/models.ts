@@ -46,7 +46,7 @@ export class FirmwareEntry {
  */
 export class FirmwareList {
     /**
-     * "ps3" | "ps4" | "ps5" | "psvita"
+     * "ps3" | "ps4" | "ps5" | "ps_vita"
      */
     "console": string;
     "entries": FirmwareEntry[];

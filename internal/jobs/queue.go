@@ -683,7 +683,7 @@ func (p *progressWriter) Write(b []byte) (int, error) {
 
 func (q *Queue) destinationPath(req Request) (string, error) {
 	switch req.Mode {
-	case "ps3", "ps4", "ps5", "psvita":
+	case "ps3", "ps4", "ps5", "ps_vita":
 	default:
 		return "", fmt.Errorf("unsupported mode %q", req.Mode)
 	}

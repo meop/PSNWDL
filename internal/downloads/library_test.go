@@ -8,8 +8,8 @@ import (
 
 func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 	root := t.TempDir()
-	firmwareDir := filepath.Join(root, "ps3", "@firmware", "us")
-	titleDir := filepath.Join(root, "ps3", "@updates", "BCUS98114")
+	firmwareDir := filepath.Join(root, "ps3", "updates", "firmware", "us")
+	titleDir := filepath.Join(root, "ps3", "updates", "title", "BCUS98114")
 	if err := os.MkdirAll(firmwareDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(titleDir, "BCUS98114_01.06.pkg.part"), []byte("part"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	partialDir := filepath.Join(root, "ps3", "@updates", "BLES00001")
+	partialDir := filepath.Join(root, "ps3", "updates", "title", "BLES00001")
 	if err := os.MkdirAll(partialDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 
 func TestDeletePrunesEmptyTitleDirectories(t *testing.T) {
 	root := t.TempDir()
-	titleDir := filepath.Join(root, "ps3", "@updates", "BCUS98114")
+	titleDir := filepath.Join(root, "ps3", "updates", "title", "BCUS98114")
 	if err := os.MkdirAll(titleDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -108,10 +108,10 @@ func TestLibraryPathHelpers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FirmwareDirForRoot: %v", err)
 	}
-	if title != filepath.Join(root, "ps3", "@updates") {
+	if title != filepath.Join(root, "ps3", "updates", "title") {
 		t.Fatalf("title path = %q", title)
 	}
-	if firmware != filepath.Join(root, "ps4", "@firmware") {
+	if firmware != filepath.Join(root, "ps4", "updates", "firmware") {
 		t.Fatalf("firmware path = %q", firmware)
 	}
 }
@@ -129,10 +129,10 @@ func TestDefaultPathsLiveUnderHome(t *testing.T) {
 	if got, err := DefaultLibraryDir(); err != nil || got != filepath.Join(base, "library") {
 		t.Fatalf("DefaultLibraryDir = %q, %v", got, err)
 	}
-	if got, err := TitleDirForRoot("", "ps3"); err != nil || got != filepath.Join(base, "library", "ps3", "@updates") {
+	if got, err := TitleDirForRoot("", "ps3"); err != nil || got != filepath.Join(base, "library", "ps3", "updates", "title") {
 		t.Fatalf("TitleDirForRoot default = %q, %v", got, err)
 	}
-	if got, err := FirmwareDirForRoot("", "ps5"); err != nil || got != filepath.Join(base, "library", "ps5", "@firmware") {
+	if got, err := FirmwareDirForRoot("", "ps5"); err != nil || got != filepath.Join(base, "library", "ps5", "updates", "firmware") {
 		t.Fatalf("FirmwareDirForRoot default = %q, %v", got, err)
 	}
 	if cfg := Default(); cfg.HomeDir != home || cfg.Storage.LibraryDir != filepath.Join(base, "library") {

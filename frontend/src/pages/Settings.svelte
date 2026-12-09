@@ -356,7 +356,7 @@
                 class="input w-full px-2 py-1 text-sm"
               />
             </div>
-            <span class="pt-1 text-xs text-muted-soft">Connection and response-header timeout</span>
+            <span></span>
 
             <label for="verify-tls" class="pt-1 text-muted">Verify TLS</label>
             <div class="pt-1">
@@ -367,7 +367,7 @@
                 onchange={commitVerifyTLS}
               />
             </div>
-            <span class="pt-1 text-xs text-muted-soft">May fail with some Sony update endpoints</span>
+            <span></span>
           </div>
         </div>
       </section>
@@ -384,12 +384,12 @@
                     {#each ['firmware_dir', 'title_updates_dir'] as field}
                       {@const kind = field as 'firmware_dir' | 'title_updates_dir'}
                       {@const key = `${platform.value}-${kind}`}
-                      <label for={key} class="pt-1 text-muted">{kind === 'firmware_dir' ? 'Firmware' : 'Title updates'}</label>
+                      <label for={key} class="pt-1 text-muted">{kind === 'firmware_dir' ? 'Firmware updates' : 'Title updates'}</label>
                       <div class="col-span-2 flex min-w-0 gap-2">
                         <input
                           id={key}
                           bind:value={platformInputs[platform.value][kind]}
-                          placeholder={`${cfg.storage.library_dir}/${platform.value}/${kind === 'firmware_dir' ? '@firmware' : '@updates'}`}
+                          placeholder={`${cfg.storage.library_dir}/${platform.value}/updates/${kind === 'firmware_dir' ? 'firmware' : 'title'}`}
                           oninput={() => (platformErrors[key] = '')}
                           onchange={() => commitPlatform(platform.value, kind)}
                           class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
@@ -417,10 +417,11 @@
             <div class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-soft">RPCS3</div>
             <div class="panel p-4">
               <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
-                <label for="games-yml" class="pt-1 text-muted">games.yml</label>
+                <label for="games-yml" class="pt-1 text-muted">Games list</label>
                 <div class="col-span-2 flex min-w-0 gap-2">
                   <input
                     id="games-yml"
+                    placeholder="games.yml"
                     bind:value={gamesYMLInput}
                     oninput={() => (gamesYMLError = '')}
                     onchange={commitGamesYML}
@@ -432,15 +433,16 @@
                   {/if}
                   <button onclick={browseGamesYML} class="btn btn-secondary">Browse</button>
                 </div>
-                <span></span>
-                <span class="col-span-2 pt-1 text-xs {gamesYMLError ? 'text-error-fg' : 'text-muted-soft'}">
-                  {gamesYMLError || 'Game list file for emulator titles'}
-                </span>
+                {#if gamesYMLError}
+                  <span></span>
+                  <span class="col-span-2 pt-1 text-xs text-error-fg">{gamesYMLError}</span>
+                {/if}
 
-                <label for="hdd0-game" class="pt-1 text-muted">dev_hdd0/game</label>
+                <label for="hdd0-game" class="pt-1 text-muted">Game packages</label>
                 <div class="col-span-2 flex min-w-0 gap-2">
                   <input
                     id="hdd0-game"
+                    placeholder="dev_hdd0/game"
                     bind:value={hdd0Input}
                     oninput={() => (hdd0Error = '')}
                     onchange={commitHDD0Game}
@@ -449,10 +451,10 @@
                   />
                   <button onclick={browseHDD0Game} class="btn btn-secondary">Browse</button>
                 </div>
-                <span></span>
-                <span class="col-span-2 pt-1 text-xs {hdd0Error ? 'text-error-fg' : 'text-muted-soft'}">
-                  {hdd0Error || 'Game install folder for library pkgs'}
-                </span>
+                {#if hdd0Error}
+                  <span></span>
+                  <span class="col-span-2 pt-1 text-xs text-error-fg">{hdd0Error}</span>
+                {/if}
               </div>
             </div>
           </div>

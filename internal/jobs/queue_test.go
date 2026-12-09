@@ -115,7 +115,7 @@ func TestEnqueue_HappyPath(t *testing.T) {
 		t.Fatalf("final state = %s, want done; events: %v", state, emitter.names())
 	}
 
-	expectedDest := filepath.Join(home, ".psnwdl", "library", "ps3", "@updates", "[BCUS98114]", "[TU-01.05]", "pkg")
+	expectedDest := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "title", "[BCUS98114]", "[TU-01.05]", "pkg")
 	got, err := os.ReadFile(expectedDest)
 	if err != nil {
 		t.Fatalf("read dest: %v", err)
@@ -325,7 +325,7 @@ func TestDestinationPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("destinationPath: %v", err)
 	}
-	want := filepath.Join(home, ".psnwdl", "library", "ps3", "@updates", "[BCUS98114]", "[TU-01.05]", "update.pkg")
+	want := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "title", "[BCUS98114]", "[TU-01.05]", "update.pkg")
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -345,7 +345,7 @@ func TestDestinationPath_DRMFree(t *testing.T) {
 	if err != nil {
 		t.Fatalf("destinationPath: %v", err)
 	}
-	want := filepath.Join(home, ".psnwdl", "library", "ps3", "@updates", "[NPEA00001]", "[TU-01.00]", "drm-free", "update.pkg")
+	want := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "title", "[NPEA00001]", "[TU-01.00]", "drm-free", "update.pkg")
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -366,7 +366,7 @@ func TestDestinationPath_Firmware(t *testing.T) {
 	if err != nil {
 		t.Fatalf("destinationPath: %v", err)
 	}
-	want := filepath.Join(home, ".psnwdl", "library", "ps3", "@firmware", "us", "[FW-4.93]", "PS3UPDAT.PUP")
+	want := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "firmware", "us", "[FW-4.93]", "PS3UPDAT.PUP")
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

@@ -83,7 +83,7 @@ func (f *fakePSN) LookupPS3(_ context.Context, tid string) (*psn.Title, error) {
 
 func writeCachedPKG(t *testing.T, root, tid, version string) string {
 	t.Helper()
-	dir := filepath.Join(root, "ps3", "@updates", tid, "[TU-"+version+"]")
+	dir := filepath.Join(root, "ps3", "updates", "title", tid, "[TU-"+version+"]")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +274,7 @@ func TestStatusForCounts(t *testing.T) {
 func TestExtraTitleFolders(t *testing.T) {
 	root := t.TempDir()
 	for _, titleID := range []string{"BCUS98114", "BLES01234"} {
-		if err := os.MkdirAll(filepath.Join(root, "ps3", "@updates", titleID), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(root, "ps3", "updates", "title", titleID), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -283,7 +283,7 @@ func TestExtraTitleFolders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ExtraTitleFolders: %v", err)
 	}
-	want := filepath.Join(root, "ps3", "@updates", "BLES01234")
+	want := filepath.Join(root, "ps3", "updates", "title", "BLES01234")
 	if len(extras) != 1 || extras[0] != want {
 		t.Fatalf("extras = %+v, want %s", extras, want)
 	}

@@ -21,7 +21,7 @@ export const searchState = $state<Record<Mode, SearchState>>({
   ps3: emptyState(),
   ps4: emptyState(),
   ps5: emptyState(),
-  psvita: emptyState(),
+  ps_vita: emptyState(),
 })
 
 export function queuedKey(version: string, url: string): string {

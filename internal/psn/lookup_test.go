@@ -119,7 +119,7 @@ func TestLookupXMLFirmwarePerConsole(t *testing.T) {
 		{"ps5", (*Client).LookupPS5Firmware, func(r string) string {
 			return fmt.Sprintf("f%s01.ps5.update.playstation.net/update/ps5/official/%s/list/%s/updatelist.xml", r, ps5FirmwareToken, r)
 		}},
-		{"psvita", (*Client).LookupVitaFirmware, func(r string) string {
+		{"ps_vita", (*Client).LookupVitaFirmware, func(r string) string {
 			return fmt.Sprintf("f%s01.psp2.update.playstation.net/update/psp2/list/%s/psp2-updatelist.xml", r, r)
 		}},
 	} {

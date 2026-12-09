@@ -28,6 +28,7 @@ func TestValidateSettingsPathRequiresRPCS3PathNames(t *testing.T) {
 	wrongYML := filepath.Join(root, "titles.yml")
 	gameDir := filepath.Join(root, "dev_hdd0", "game")
 	wrongDir := filepath.Join(root, "dev_hdd0", "games")
+	wrongParent := filepath.Join(root, "other", "game")
 
 	if err := os.WriteFile(gamesYML, []byte("{}"), 0o644); err != nil {
 		t.Fatal(err)
@@ -42,7 +43,13 @@ func TestValidateSettingsPathRequiresRPCS3PathNames(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := os.MkdirAll(wrongParent, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	app := &App{}
+	if err := app.ValidateSettingsPath("hdd0_game", wrongParent); err == nil {
+		t.Error("game leaf with wrong parent was accepted")
+	}
 	if err := app.ValidateSettingsPath("games_yml", gamesYML); err != nil {
 		t.Errorf("valid games.yml rejected: %v", err)
 	}
@@ -59,9 +66,9 @@ func TestValidateSettingsPathRequiresRPCS3PathNames(t *testing.T) {
 
 func TestPartitionSyncTargetsBlocksActiveDownloads(t *testing.T) {
 	root := t.TempDir()
-	safeTarget := filepath.Join(root, "ps3", "@updates", "BCUS98114")
-	blockedTarget := filepath.Join(root, "ps3", "@updates", "BLES01234")
-	doneTarget := filepath.Join(root, "ps3", "@updates", "NPEB00301")
+	safeTarget := filepath.Join(root, "ps3", "updates", "title", "BCUS98114")
+	blockedTarget := filepath.Join(root, "ps3", "updates", "title", "BLES01234")
+	doneTarget := filepath.Join(root, "ps3", "updates", "title", "NPEB00301")
 
 	activeJobs := []jobs.Job{
 		{ID: "1", State: jobs.StateDownloading, DestPath: filepath.Join(blockedTarget, "BLES01234_01.00.pkg")},
@@ -84,7 +91,7 @@ func TestPartitionSyncTargetsBlocksActiveDownloads(t *testing.T) {
 
 func TestPartitionSyncTargetsIgnoresTerminalJobStates(t *testing.T) {
 	root := t.TempDir()
-	target := filepath.Join(root, "ps3", "@updates", "BCUS98114")
+	target := filepath.Join(root, "ps3", "updates", "title", "BCUS98114")
 
 	for _, state := range []jobs.JobState{jobs.StateDone, jobs.StateFailed, jobs.StateCanceled} {
 		activeJobs := []jobs.Job{{ID: "1", State: state, DestPath: filepath.Join(target, "BCUS98114_01.00.pkg")}}

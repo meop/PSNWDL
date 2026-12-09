@@ -89,7 +89,7 @@ func (f *fakePSN) LookupPS5Firmware(context.Context) (*psn.FirmwareList, error) 
 }
 
 func (f *fakePSN) LookupVitaFirmware(context.Context) (*psn.FirmwareList, error) {
-	return f.firmwareList("psvita")
+	return f.firmwareList("ps_vita")
 }
 
 // pkgServer serves fixed payloads by path, standing in for Sony's CDN.
@@ -285,7 +285,7 @@ func TestSearchAndFirmwareDelegateToPSN(t *testing.T) {
 		},
 		firmware: map[string]*psn.FirmwareList{
 			"ps3": {Console: "ps3"}, "ps4": {Console: "ps4"},
-			"ps5": {Console: "ps5"}, "psvita": {Console: "psvita"},
+			"ps5": {Console: "ps5"}, "ps_vita": {Console: "ps_vita"},
 		},
 	}
 	app, _ := startTestAppWith(t, "", fake)
@@ -302,7 +302,7 @@ func TestSearchAndFirmwareDelegateToPSN(t *testing.T) {
 	if _, err := app.SearchPS4("CUSA99999"); err == nil {
 		t.Fatal("SearchPS4 of an unreachable title returned no error")
 	}
-	for _, mode := range []string{"ps3", "ps4", "ps5", "psvita"} {
+	for _, mode := range []string{"ps3", "ps4", "ps5", "ps_vita"} {
 		list, err := app.ListFirmware(mode)
 		if err != nil || list.Console != mode {
 			t.Fatalf("ListFirmware(%s) = %+v, %v", mode, list, err)

@@ -26,7 +26,7 @@ type FirmwareEntry struct {
 // FirmwareList is the merged, deduplicated result of a firmware lookup across
 // all regions for one console.
 type FirmwareList struct {
-	Console string          `json:"console"` // "ps3" | "ps4" | "ps5" | "psvita"
+	Console string          `json:"console"` // "ps3" | "ps4" | "ps5" | "ps_vita"
 	Entries []FirmwareEntry `json:"entries"`
 }
 
@@ -188,7 +188,7 @@ func (c *Client) LookupPS5Firmware(ctx context.Context) (*FirmwareList, error) {
 
 // LookupVitaFirmware fetches PSVita firmware listings from all regions.
 func (c *Client) LookupVitaFirmware(ctx context.Context) (*FirmwareList, error) {
-	return c.lookupXMLFirmware(ctx, "psvita", vitaFirmwareEndpoint, "")
+	return c.lookupXMLFirmware(ctx, "ps_vita", vitaFirmwareEndpoint, "")
 }
 
 // lookupXMLFirmware is the shared PS4/PS5/Vita fan-out. Activity console

@@ -435,7 +435,7 @@ func (a *App) SearchVita(tid string) (*psn.Title, error) {
 }
 
 // ListFirmware fetches the region-fanned firmware list for the given mode.
-// Modes: "ps3" | "ps4" | "ps5" | "psvita".
+// Modes: "ps3" | "ps4" | "ps5" | "ps_vita".
 func (a *App) ListFirmware(mode string) (*psn.FirmwareList, error) {
 	switch mode {
 	case "ps3":
@@ -444,7 +444,7 @@ func (a *App) ListFirmware(mode string) (*psn.FirmwareList, error) {
 		return a.psn.LookupPS4Firmware(a.ctx)
 	case "ps5":
 		return a.psn.LookupPS5Firmware(a.ctx)
-	case "psvita":
+	case "ps_vita":
 		return a.psn.LookupVitaFirmware(a.ctx)
 	default:
 		return nil, fmt.Errorf("unknown mode %q", mode)

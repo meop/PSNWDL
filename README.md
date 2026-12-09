@@ -392,13 +392,13 @@ hdd0_game = ""     # absolute path to RPCS3/dev_hdd0/game (for PS3 install)
 library_dir = "/home/you/.psnwdl/library"  # fallback root for platform branches
 
 [storage.platforms.ps3]
-title_updates_dir = "" # blank: <library_dir>/ps3/@updates
-firmware_dir = ""      # blank: <library_dir>/ps3/@firmware
+title_updates_dir = "" # blank: <library_dir>/ps3/updates/title
+firmware_dir = ""      # blank: <library_dir>/ps3/updates/firmware
 
-# Same two fields are available under storage.platforms.ps4, ps5 and psvita.
+# Same two fields are available under storage.platforms.ps4, ps5 and ps_vita.
 # Windows example (TOML literal strings preserve backslashes):
 # title_updates_dir = 'W:\games\playstation3\@updates'
-# firmware_dir = 'W:\games\playstation3\@firmware'
+# firmware_dir = 'W:\games\playstation3\@blobs'
 
 [network]
 parallel_downloads = 5
@@ -408,7 +408,7 @@ verify_tls = false
 
 [ui]
 theme = "system"            # system | dark | light
-default_mode = "ps3"        # ps3 | ps4 | psvita | ps5
+default_mode = "ps3"        # ps3 | ps4 | ps_vita | ps5
 default_download = "firmware" # firmware | title
 ```
 
@@ -427,10 +427,14 @@ setups.
 
 ### Archive layout and game-libs interoperability
 
-Settings → Library offers separate title-update and firmware paths for PS3, PS4,
-PS5 and PSVita. Blank overrides use `<library_dir>/<mode>/@updates` and
-`<library_dir>/<mode>/@firmware`. Paths can be absolute local or network-share
-folders. Saving paths does not move existing downloads or create empty per-title
+Settings → Library offers separate title-update and firmware paths for PS3,
+PS Vita, PS4 and PS5. Blank overrides use `<library_dir>/<mode>/updates/title` and
+`<library_dir>/<mode>/updates/firmware`. Paths can be absolute local or network-share
+folders. The internal platform keys and default folder names are `ps3`, `ps_vita`,
+`ps4` and `ps5`; PS Vita is the display label. An override is the complete output
+root, used exactly as entered: PSNWDL does not append `ps3` or `updates/title` to
+`W:\games\playstation3\@updates`, nor append anything to a firmware root such as
+`W:\games\playstation3\@blobs`. Saving paths does not move existing downloads or create empty per-title
 folders. Roots must be distinct and non-overlapping, without links/reparse points
 or base-game data. Do not point archive roots at an emulator's installed game tree.
 Existing queued jobs keep the destination they were given; subsequent jobs use

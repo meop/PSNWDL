@@ -241,3 +241,28 @@ button, input, select, textarea {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-accent) 20%, transparent);
 }
+
+.workbench-panel-head {
+  flex-shrink: 0;
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--c-border);
+  padding: 0.75rem;
+}
+
+.workbench-panel-head :is(h1, h2) {
+  color: var(--c-fg-strong);
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.workbench-panel-head p {
+  color: var(--c-muted-soft);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  margin-top: 0.15rem;
+}

@@ -119,8 +119,8 @@ module root to regenerate the TS models/bindings, then rebuild.
     the Activity log. Do not embed a queue table in any workbench pane.
 
 11. **Library storage shares a contract with game-libs.** The fallback root is
-    `~/.psnwdl/library/<mode>/@updates` and `@firmware`. Settings has separate
-    title_updates_dir and firmware_dir overrides for ps3/ps4/ps5/psvita under
+    `~/.psnwdl/library/<mode>/updates/title` and `updates/firmware`. Settings has separate
+    title_updates_dir and firmware_dir overrides for ps3/ps4/ps5/ps_vita under
     storage.platforms. Title packages use `Title [ID]/[TU-version]/original.pkg`;
     firmware uses `region/[FW-version]/original.PUP`. Reuse an unambiguous
     existing title folder by bracketed ID, including game-libs' dump-derived name.

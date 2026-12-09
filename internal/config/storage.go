@@ -7,20 +7,20 @@ import (
 	"strings"
 )
 
-var Modes = []string{"ps3", "ps4", "ps5", "psvita"}
+var Modes = []string{"ps3", "ps4", "ps5", "ps_vita"}
 
 func (s Storage) TitleRoot(mode string) string {
 	if path := strings.TrimSpace(s.Platforms[mode].TitleUpdatesDir); path != "" {
 		return filepath.Clean(path)
 	}
-	return filepath.Join(s.LibraryDir, mode, "@updates")
+	return filepath.Join(s.LibraryDir, mode, "updates", "title")
 }
 
 func (s Storage) FirmwareRoot(mode string) string {
 	if path := strings.TrimSpace(s.Platforms[mode].FirmwareDir); path != "" {
 		return filepath.Clean(path)
 	}
-	return filepath.Join(s.LibraryDir, mode, "@firmware")
+	return filepath.Join(s.LibraryDir, mode, "updates", "firmware")
 }
 
 func (s Storage) Roots() []string {
