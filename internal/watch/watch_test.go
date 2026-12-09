@@ -56,15 +56,15 @@ func TestReportsFilesInNewSubdirectories(t *testing.T) {
 	root := t.TempDir()
 	changes := startWatcher(t, Target{Kind: "library", Root: root, Depth: 3})
 
-	if err := os.MkdirAll(filepath.Join(root, "ps3", "title", "BLUS00001"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "ps3", "@updates", "BLUS00001"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	expectChange(t, changes, "library")
 
-	writeFile(t, filepath.Join(root, "ps3", "title", "BLUS00001", "BLUS00001_01.01.pkg"), "pkg")
+	writeFile(t, filepath.Join(root, "ps3", "@updates", "BLUS00001", "BLUS00001_01.01.pkg"), "pkg")
 	expectChange(t, changes, "library")
 
-	if err := os.Remove(filepath.Join(root, "ps3", "title", "BLUS00001", "BLUS00001_01.01.pkg")); err != nil {
+	if err := os.Remove(filepath.Join(root, "ps3", "@updates", "BLUS00001", "BLUS00001_01.01.pkg")); err != nil {
 		t.Fatal(err)
 	}
 	expectChange(t, changes, "library")

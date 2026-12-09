@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	stdsync "sync"
 
 	"PSNWDL/internal/config"
+	"PSNWDL/internal/layout"
 	"PSNWDL/internal/pkg"
 	"PSNWDL/internal/psn"
 	"PSNWDL/internal/rpcs3"
@@ -60,7 +60,7 @@ type PSNLookup interface {
 	LookupPS3(ctx context.Context, tid string) (*psn.Title, error)
 }
 
-func ReconcilePS3(ctx context.Context, entries []rpcs3.Entry, client PSNLookup, libraryRoot, hdd0Game string) []Row {
+func ReconcilePS3(ctx context.Context, entries []rpcs3.Entry, client PSNLookup, libraryRoot, hdd0Game string, storage ...config.Storage) []Row {
 	if len(entries) == 0 {
 		return []Row{}
 	}
@@ -75,15 +75,15 @@ func ReconcilePS3(ctx context.Context, entries []rpcs3.Entry, client PSNLookup, 
 		go func(i int, entry rpcs3.Entry) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			rows[i] = reconcileOne(ctx, entry, client, libraryRoot, hdd0Game)
+			rows[i] = reconcileOne(ctx, entry, client, libraryRoot, hdd0Game, storage...)
 		}(i, entry)
 	}
 	wg.Wait()
 	return rows
 }
 
-func ReconcileTitlePS3(ctx context.Context, entry rpcs3.Entry, client PSNLookup, libraryRoot, hdd0Game string) Row {
-	return reconcileOne(ctx, entry, client, libraryRoot, hdd0Game)
+func ReconcileTitlePS3(ctx context.Context, entry rpcs3.Entry, client PSNLookup, libraryRoot, hdd0Game string, storage ...config.Storage) Row {
+	return reconcileOne(ctx, entry, client, libraryRoot, hdd0Game, storage...)
 }
 
 // LocalTitle is the part of a Row read from local files only.
@@ -110,7 +110,7 @@ func LocalTitlePS3(entry rpcs3.Entry, hdd0Game string) LocalTitle {
 	}
 }
 
-func reconcileOne(ctx context.Context, entry rpcs3.Entry, client PSNLookup, libraryRoot, hdd0Game string) Row {
+func reconcileOne(ctx context.Context, entry rpcs3.Entry, client PSNLookup, libraryRoot, hdd0Game string, storage ...config.Storage) Row {
 	local := LocalTitlePS3(entry, hdd0Game)
 	row := Row{TitleID: entry.TitleID, InstallDir: entry.InstallDir, Missing: local.Missing, Name: local.Name}
 
@@ -122,7 +122,7 @@ func reconcileOne(ctx context.Context, entry rpcs3.Entry, client PSNLookup, libr
 	}
 
 	row.Updates = title.Updates
-	plan, err := PlanTitleSync(libraryRoot, "ps3", entry.TitleID, title.Updates)
+	plan, err := PlanTitleSync(libraryRoot, "ps3", entry.TitleID, title.Updates, storage...)
 	if err != nil {
 		row.Status = StatusUnreachable
 		row.Error = err.Error()
@@ -194,60 +194,76 @@ func statusForCounts(downloaded, total int) Status {
 // PlanTitleSync compares exact expected filenames. A high-version file does
 // not hide a missing lower update, and unexpected files/directories are
 // returned for deletion by the caller.
-func PlanTitleSync(libraryRoot, mode, titleID string, updates []psn.Update) (SyncPlan, error) {
-	titleRoot, err := config.TitleDirForRoot(libraryRoot, mode)
+func PlanTitleSync(libraryRoot, mode, titleID string, updates []psn.Update, overrides ...config.Storage) (SyncPlan, error) {
+	titleRoot := config.StorageFor(libraryRoot, overrides...).TitleRoot(mode)
+	titleDir, err := layout.TitleDir(titleRoot, titleID, "")
 	if err != nil {
 		return SyncPlan{}, err
 	}
-	titleDir := filepath.Join(titleRoot, titleID)
-
 	expected := make(map[string]psn.Update, len(updates))
-	order := make([]string, 0, len(updates))
+	order := []string{}
 	for _, update := range updates {
-		name := expectedPackageName(titleID, update.Version)
-		if _, exists := expected[name]; exists {
+		rel, err := layout.PackageRelative(update.Version, update.URL, false)
+		if err != nil {
+			return SyncPlan{}, err
+		}
+		if previous, ok := expected[rel]; ok {
+			if previous != update {
+				return SyncPlan{}, fmt.Errorf("conflicting update path %s", rel)
+			}
 			continue
 		}
-		expected[name] = update
-		order = append(order, name)
+		expected[rel] = update
+		order = append(order, rel)
 	}
-
 	plan := SyncPlan{UpdateCount: len(expected)}
-	present := make(map[string]bool, len(expected))
-	entries, err := os.ReadDir(titleDir)
-	if err != nil && !os.IsNotExist(err) {
-		return SyncPlan{}, fmt.Errorf("read title library %s: %w", titleDir, err)
-	}
-	for _, entry := range entries {
-		name := entry.Name()
-		if update, exists := expected[name]; exists && !entry.IsDir() {
-			info, infoErr := entry.Info()
-			if infoErr != nil {
-				return SyncPlan{}, fmt.Errorf("inspect title package %s: %w", filepath.Join(titleDir, name), infoErr)
+	present := make(map[string]bool)
+	err = filepath.WalkDir(titleDir, func(path string, entry os.DirEntry, walkErr error) error {
+		if os.IsNotExist(walkErr) && path == titleDir {
+			return nil
+		}
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			return fmt.Errorf("linked library path: %s", path)
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(titleDir, path)
+		if err != nil {
+			return err
+		}
+		update, ok := expected[rel]
+		if ok {
+			info, err := entry.Info()
+			if err != nil {
+				return err
 			}
 			if update.Size <= 0 || info.Size() == update.Size {
-				present[name] = true
-				continue
+				present[rel] = true
+				return nil
 			}
 		}
-		plan.Extras = append(plan.Extras, filepath.Join(titleDir, name))
+		plan.Extras = append(plan.Extras, path)
+		return nil
+	})
+	if err != nil {
+		return SyncPlan{}, fmt.Errorf("read title library %s: %w", titleDir, err)
 	}
-
-	for _, name := range order {
-		if present[name] {
+	for _, rel := range order {
+		if present[rel] {
 			plan.DownloadedCount++
-			continue
+		} else {
+			plan.Missing = append(plan.Missing, expected[rel])
 		}
-		plan.Missing = append(plan.Missing, expected[name])
 	}
 	return plan, nil
 }
 
-func ExtraTitleFolders(libraryRoot, mode string, allowedTitleIDs []string) ([]string, error) {
-	titleRoot, err := config.TitleDirForRoot(libraryRoot, mode)
-	if err != nil {
-		return nil, err
-	}
+func ExtraTitleFolders(libraryRoot, mode string, allowedTitleIDs []string, overrides ...config.Storage) ([]string, error) {
+	titleRoot := config.StorageFor(libraryRoot, overrides...).TitleRoot(mode)
 	entries, err := os.ReadDir(titleRoot)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -264,19 +280,13 @@ func ExtraTitleFolders(libraryRoot, mode string, allowedTitleIDs []string) ([]st
 		if !entry.IsDir() {
 			continue
 		}
-		if _, keep := allowed[entry.Name()]; !keep {
+		tid := layout.TitleID(entry.Name())
+		if tid == "" {
+			continue
+		}
+		if _, keep := allowed[tid]; !keep {
 			extras = append(extras, filepath.Join(titleRoot, entry.Name()))
 		}
 	}
 	return extras, nil
-}
-
-func expectedPackageName(titleID, version string) string {
-	version = strings.Map(func(r rune) rune {
-		if r < 0x20 || strings.ContainsRune(`\\/:*?"<>|`, r) {
-			return '_'
-		}
-		return r
-	}, version)
-	return fmt.Sprintf("%s_%s.pkg", titleID, version)
 }

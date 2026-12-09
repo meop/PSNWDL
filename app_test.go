@@ -59,9 +59,9 @@ func TestValidateSettingsPathRequiresRPCS3PathNames(t *testing.T) {
 
 func TestPartitionSyncTargetsBlocksActiveDownloads(t *testing.T) {
 	root := t.TempDir()
-	safeTarget := filepath.Join(root, "ps3", "title", "BCUS98114")
-	blockedTarget := filepath.Join(root, "ps3", "title", "BLES01234")
-	doneTarget := filepath.Join(root, "ps3", "title", "NPEB00301")
+	safeTarget := filepath.Join(root, "ps3", "@updates", "BCUS98114")
+	blockedTarget := filepath.Join(root, "ps3", "@updates", "BLES01234")
+	doneTarget := filepath.Join(root, "ps3", "@updates", "NPEB00301")
 
 	activeJobs := []jobs.Job{
 		{ID: "1", State: jobs.StateDownloading, DestPath: filepath.Join(blockedTarget, "BLES01234_01.00.pkg")},
@@ -84,7 +84,7 @@ func TestPartitionSyncTargetsBlocksActiveDownloads(t *testing.T) {
 
 func TestPartitionSyncTargetsIgnoresTerminalJobStates(t *testing.T) {
 	root := t.TempDir()
-	target := filepath.Join(root, "ps3", "title", "BCUS98114")
+	target := filepath.Join(root, "ps3", "@updates", "BCUS98114")
 
 	for _, state := range []jobs.JobState{jobs.StateDone, jobs.StateFailed, jobs.StateCanceled} {
 		activeJobs := []jobs.Job{{ID: "1", State: state, DestPath: filepath.Join(target, "BCUS98114_01.00.pkg")}}

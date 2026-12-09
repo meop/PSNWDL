@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -100,10 +101,10 @@ func TestSaveConfigPersistsEverySetting(t *testing.T) {
 
 	got := reload(t, cfgPath)
 	got.HomeDir = next.HomeDir
-	if *got != next {
+	if !reflect.DeepEqual(*got, next) {
 		t.Fatalf("reloaded config = %+v\nwant %+v", *got, next)
 	}
-	if app.GetConfig() != next {
+	if !reflect.DeepEqual(app.GetConfig(), next) {
 		t.Fatalf("GetConfig after save = %+v\nwant %+v", app.GetConfig(), next)
 	}
 }
@@ -157,10 +158,10 @@ func TestSaveConfigRejectsInvalidChangedPaths(t *testing.T) {
 			if err := app.SaveConfig(&next); err == nil {
 				t.Fatal("invalid path was saved")
 			}
-			if app.GetConfig() != before {
+			if !reflect.DeepEqual(app.GetConfig(), before) {
 				t.Fatal("in-memory config changed after a rejected save")
 			}
-			if got := reload(t, cfgPath); got.RPCS3 != before.RPCS3 || got.Storage != before.Storage {
+			if got := reload(t, cfgPath); got.RPCS3 != before.RPCS3 || !reflect.DeepEqual(got.Storage, before.Storage) {
 				t.Fatalf("config file changed after a rejected save: %+v", *got)
 			}
 		})

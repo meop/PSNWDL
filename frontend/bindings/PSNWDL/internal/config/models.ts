@@ -97,6 +97,31 @@ export class Network {
     }
 }
 
+export class PlatformStorage {
+    "title_updates_dir": string;
+    "firmware_dir": string;
+
+    /** Creates a new PlatformStorage instance. */
+    constructor($$source: Partial<PlatformStorage> = {}) {
+        if (!("title_updates_dir" in $$source)) {
+            this["title_updates_dir"] = "";
+        }
+        if (!("firmware_dir" in $$source)) {
+            this["firmware_dir"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PlatformStorage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PlatformStorage {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PlatformStorage($$parsedSource as Partial<PlatformStorage>);
+    }
+}
+
 export class RPCS3 {
     "games_yml": string;
     "hdd0_game": string;
@@ -124,11 +149,15 @@ export class RPCS3 {
 
 export class Storage {
     "library_dir": string;
+    "platforms": { [_ in string]?: PlatformStorage };
 
     /** Creates a new Storage instance. */
     constructor($$source: Partial<Storage> = {}) {
         if (!("library_dir" in $$source)) {
             this["library_dir"] = "";
+        }
+        if (!("platforms" in $$source)) {
+            this["platforms"] = {};
         }
 
         Object.assign(this, $$source);
@@ -138,7 +167,11 @@ export class Storage {
      * Creates a new Storage instance from a string or object.
      */
     static createFrom($$source: any = {}): Storage {
+        const $$createField1_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("platforms" in $$parsedSource) {
+            $$parsedSource["platforms"] = $$createField1_0($$parsedSource["platforms"]);
+        }
         return new Storage($$parsedSource as Partial<Storage>);
     }
 }
@@ -177,3 +210,5 @@ const $$createType0 = RPCS3.createFrom;
 const $$createType1 = Storage.createFrom;
 const $$createType2 = Network.createFrom;
 const $$createType3 = UI.createFrom;
+const $$createType4 = PlatformStorage.createFrom;
+const $$createType5 = $Create.Map($Create.Any, $$createType4);

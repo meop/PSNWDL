@@ -4,6 +4,7 @@
 export {
     Config,
     Network,
+    PlatformStorage,
     RPCS3,
     Storage,
     UI

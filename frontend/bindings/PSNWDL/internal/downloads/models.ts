@@ -38,6 +38,7 @@ export class File {
 
 export class Title {
     "mode": string;
+    "name": string;
     "title_id": string;
     "region"?: string;
     "path": string;
@@ -50,6 +51,9 @@ export class Title {
     constructor($$source: Partial<Title> = {}) {
         if (!("mode" in $$source)) {
             this["mode"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
         }
         if (!("title_id" in $$source)) {
             this["title_id"] = "";
@@ -74,10 +78,10 @@ export class Title {
      * Creates a new Title instance from a string or object.
      */
     static createFrom($$source: any = {}): Title {
-        const $$createField7_0 = $$createType1;
+        const $$createField8_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("files" in $$parsedSource) {
-            $$parsedSource["files"] = $$createField7_0($$parsedSource["files"]);
+            $$parsedSource["files"] = $$createField8_0($$parsedSource["files"]);
         }
         return new Title($$parsedSource as Partial<Title>);
     }

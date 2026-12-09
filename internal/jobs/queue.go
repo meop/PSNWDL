@@ -20,6 +20,7 @@ import (
 
 	"PSNWDL/internal/activity"
 	"PSNWDL/internal/config"
+	"PSNWDL/internal/layout"
 	"PSNWDL/internal/psn"
 )
 
@@ -46,6 +47,7 @@ type Queue struct {
 	emitter    Emitter
 	activity   *activity.Sink
 	libraryDir string
+	storage    config.Storage
 	retries    int
 	idSeq      atomic.Uint64
 }
@@ -54,6 +56,9 @@ type Queue struct {
 func NewQueue(net config.Network, libraryDir string, emitter Emitter, act *activity.Sink) *Queue {
 	parallelDownloads := normalizedParallelDownloads(net.ParallelDownloads)
 	retries := normalizedRetries(net.Retries)
+	if libraryDir == "" {
+		libraryDir = config.Default().Storage.LibraryDir
+	}
 
 	return &Queue{
 		jobs:       make(map[string]*Job),
@@ -65,6 +70,7 @@ func NewQueue(net config.Network, libraryDir string, emitter Emitter, act *activ
 		emitter:    emitter,
 		activity:   act,
 		libraryDir: libraryDir,
+		storage:    config.Storage{LibraryDir: libraryDir},
 		retries:    retries,
 	}
 }
@@ -105,10 +111,23 @@ func newHTTPClient(network config.Network) *http.Client {
 	return &http.Client{Transport: transport}
 }
 
+func (q *Queue) SetStorage(storage config.Storage) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	copy := storage
+	copy.Platforms = make(map[string]config.PlatformStorage, len(storage.Platforms))
+	for mode, paths := range storage.Platforms {
+		copy.Platforms[mode] = paths
+	}
+	q.storage = copy
+	q.libraryDir = storage.LibraryDir
+}
+
 func (q *Queue) SetLibraryDir(libraryDir string) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.libraryDir = libraryDir
+	q.storage.LibraryDir = libraryDir
 }
 
 func (q *Queue) SetNetwork(net config.Network) {
@@ -693,50 +712,39 @@ func (q *Queue) destinationPath(req Request) (string, error) {
 		return "", fmt.Errorf("update has invalid HTTP(S) URL %q", req.Update.URL)
 	}
 	q.mu.Lock()
-	libraryDir := q.libraryDir
-	q.mu.Unlock()
-
-	ext := ".pkg"
-	var dir string
-	if kind == KindFirmware {
-		ext = ".pup"
-		region := strings.ToLower(strings.TrimSpace(req.Region))
-		if region == "" {
-			return "", errors.New("firmware request missing region")
-		}
-		if strings.ContainsAny(region, `\\/:*?"<>|`) || region == "." || region == ".." {
-			return "", fmt.Errorf("firmware request has invalid region %q", req.Region)
-		}
-		firmwareRoot, firmwareErr := config.FirmwareDirForRoot(libraryDir, req.Mode)
-		if firmwareErr != nil {
-			return "", firmwareErr
-		}
-		dir = filepath.Join(firmwareRoot, region)
-	} else {
-		titleRoot, titleErr := config.TitleDirForRoot(libraryDir, req.Mode)
-		if titleErr != nil {
-			return "", titleErr
-		}
-		dir = filepath.Join(titleRoot, req.TitleID)
+	storage := q.storage
+	if storage.LibraryDir == "" {
+		storage.LibraryDir = q.libraryDir
 	}
+	q.mu.Unlock()
+	if kind == KindFirmware {
+		region := strings.ToLower(strings.TrimSpace(req.Region))
+		if region == "" || layout.CleanName(region) != region || strings.ContainsAny(region, `/\\`) {
+			return "", fmt.Errorf("invalid firmware region %q", req.Region)
+		}
+		rel, err := layout.FirmwareRelative(req.Update.Version, req.Update.URL)
+		if err != nil {
+			return "", err
+		}
+		destination := filepath.Join(storage.FirmwareRoot(req.Mode), region, rel)
+		if err := config.RejectLinks(destination); err != nil {
+			return "", err
+		}
+		return destination, nil
+	}
+	dir, err := layout.TitleDir(storage.TitleRoot(req.Mode), req.TitleID, req.TitleName)
 	if err != nil {
 		return "", err
 	}
-	version := sanitizeVersion(req.Update.Version)
-	if kind == KindTitleUpdateDRMFree {
-		version += "_drm_free"
+	rel, err := layout.PackageRelative(req.Update.Version, req.Update.URL, kind == KindTitleUpdateDRMFree)
+	if err != nil {
+		return "", err
 	}
-	filename := fmt.Sprintf("%s_%s%s", req.TitleID, version, ext)
-	return filepath.Join(dir, filename), nil
-}
-
-func sanitizeVersion(v string) string {
-	return strings.Map(func(r rune) rune {
-		if r < 0x20 || strings.ContainsRune(`\\/:*?"<>|`, r) {
-			return '_'
-		}
-		return r
-	}, v)
+	destination := filepath.Join(dir, rel)
+	if err := config.RejectLinks(destination); err != nil {
+		return "", err
+	}
+	return destination, nil
 }
 
 func verifySize(path string, expected int64) error {

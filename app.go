@@ -102,11 +102,15 @@ func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) 
 		},
 	}
 	a.activity = activity.NewSink(emitter)
+	if err := a.cfg.Storage.Validate(); err != nil {
+		return err
+	}
 	if err := ensureConfigLibraryDir(a.cfg); err != nil {
 		log.Printf("library dir: %v", err)
 	}
 	a.psn = a.newPSN(a.cfg.Network, a.activity)
 	a.jobs = jobs.NewQueue(a.cfg.Network, a.cfg.Storage.LibraryDir, emitter, a.activity)
+	a.jobs.SetStorage(a.cfg.Storage)
 	watcher, err := watch.New(watchDelay, a.onWatchedChange)
 	if err != nil {
 		log.Printf("file watcher: %v", err)
@@ -125,17 +129,24 @@ func (a *App) ServiceShutdown() error {
 	return nil
 }
 
-// watchConfiguredPaths watches config.toml and the three paths it names:
-// the Library, games.yml and dev_hdd0/game.
+// watchConfiguredPaths follows config, each effective archive root, and RPCS3 data.
 func (a *App) watchConfiguredPaths() {
 	if a.watcher == nil {
 		return
 	}
 	targets := []watch.Target{
-		// root/<mode>/{firmware,title}/<region or title ID>/files
-		{Kind: "library", Root: a.cfg.Storage.LibraryDir, Depth: 3},
+		// Archive targets are added independently below, including custom roots.
+
 		// <title ID>/PARAM.SFO holds the installed version.
 		{Kind: "hdd0", Root: a.cfg.RPCS3.HDD0Game, Depth: 1},
+	}
+	for _, root := range a.cfg.Storage.Roots() {
+		parent := existingDirectory(root)
+		depth := 4
+		for p := filepath.Clean(root); p != parent && filepath.Dir(p) != p; p = filepath.Dir(p) {
+			depth++
+		}
+		targets = append(targets, watch.Target{Kind: "library", Root: parent, Depth: depth})
 	}
 	if a.cfgPath != "" {
 		targets = append(targets, watch.Target{Kind: "config", Root: filepath.Dir(a.cfgPath), Name: filepath.Base(a.cfgPath)})
@@ -174,6 +185,10 @@ func (a *App) reloadConfigFile() {
 	if reflect.DeepEqual(*next, *a.cfg) {
 		return
 	}
+	if err := next.Storage.Validate(); err != nil {
+		a.activity.Warnf("library", "Ignored invalid storage settings: %v", err)
+		return
+	}
 	if err := ensureConfigLibraryDir(next); err != nil {
 		a.activity.Warnf("library", "Ignored an edit to %s: %v", a.cfgPath, err)
 		return
@@ -186,7 +201,12 @@ func (a *App) GetConfig() config.Config {
 	if a.cfg == nil {
 		return *config.Default()
 	}
-	return *a.cfg
+	copy := *a.cfg
+	copy.Storage.Platforms = make(map[string]config.PlatformStorage, len(a.cfg.Storage.Platforms))
+	for mode, paths := range a.cfg.Storage.Platforms {
+		copy.Storage.Platforms[mode] = paths
+	}
+	return copy
 }
 
 func (a *App) ConfigFilePath() string { return a.cfgPath }
@@ -229,6 +249,16 @@ func (a *App) ValidateSettingsPath(kind, path string) error {
 	}
 
 	switch kind {
+	case "storage":
+		if !filepath.IsAbs(path) {
+			return fmt.Errorf("download folder must be an absolute path")
+		}
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return fmt.Errorf("path must be a folder")
+		} else if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
 	case "library":
 		info, err := os.Stat(path)
 		if err != nil {
@@ -351,6 +381,16 @@ func (a *App) SaveConfig(next *config.Config) error {
 	} else if err := ensureConfigLibraryDir(next); err != nil {
 		return err
 	}
+	if err := next.Storage.Validate(); err != nil {
+		return err
+	}
+	for _, root := range next.Storage.Roots() {
+		for _, protected := range []string{next.RPCS3.HDD0Game, filepath.Dir(next.RPCS3.GamesYML)} {
+			if protected != "" && protected != "." && config.Within(root, protected) {
+				return fmt.Errorf("storage root contains emulator data: %s", root)
+			}
+		}
+	}
 	if err := config.Save(a.cfgPath, next); err != nil {
 		return err
 	}
@@ -364,7 +404,7 @@ func (a *App) applyConfig(next *config.Config) {
 	a.cfg = next
 	a.wailsApp.Event.Emit("config:updated", *a.cfg)
 	a.psn = a.newPSN(a.cfg.Network, a.activity)
-	a.jobs.SetLibraryDir(a.cfg.Storage.LibraryDir)
+	a.jobs.SetStorage(a.cfg.Storage)
 	a.jobs.SetNetwork(a.cfg.Network)
 	a.watchConfiguredPaths()
 	go a.emitDownloadLibrary()
@@ -423,11 +463,11 @@ func (a *App) RetryJob(id string) error  { return a.jobs.Retry(a.ctx, id) }
 func (a *App) ListJobs() []jobs.Job { return a.jobs.List() }
 
 func (a *App) ListDownloadLibrary() ([]downloads.Title, error) {
-	return downloads.Scan(a.cfg.Storage.LibraryDir)
+	return downloads.ScanStorage(a.cfg.Storage)
 }
 
 func (a *App) DeleteLibraryItems(paths []string) error {
-	if err := downloads.Delete(a.cfg.Storage.LibraryDir, paths); err != nil {
+	if err := downloads.DeleteStorage(a.cfg.Storage, paths); err != nil {
 		return err
 	}
 	a.activity.Infof("library", "Deleted %d selected library item(s)", len(paths))
@@ -475,7 +515,7 @@ func (a *App) LocalTitlesPS3(entries []rpcs3.Entry) []library.LocalTitle {
 // ReconcileTitlePS3 resolves one already-parsed RPCS3 row so the frontend can
 // publish the local games.yml list immediately and fill server state per row.
 func (a *App) ReconcileTitlePS3(entry rpcs3.Entry) library.Row {
-	row := library.ReconcileTitlePS3(a.ctx, entry, a.psn, a.cfg.Storage.LibraryDir, a.cfg.RPCS3.HDD0Game)
+	row := library.ReconcileTitlePS3(a.ctx, entry, a.psn, a.cfg.Storage.LibraryDir, a.cfg.RPCS3.HDD0Game, a.cfg.Storage)
 	if row.Status == library.StatusUnreachable {
 		a.activity.Warnf("library", "%s: reconcile failed (%s)", row.TitleID, row.Error)
 	}
@@ -515,13 +555,13 @@ func (a *App) syncRPCS3Title(entry rpcs3.Entry) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	plan, err := library.PlanTitleSync(a.cfg.Storage.LibraryDir, "ps3", entry.TitleID, title.Updates)
+	plan, err := library.PlanTitleSync(a.cfg.Storage.LibraryDir, "ps3", entry.TitleID, title.Updates, a.cfg.Storage)
 	if err != nil {
 		return nil, err
 	}
 	removableExtras := a.removableSyncTargets(plan.Extras)
 	if len(removableExtras) > 0 {
-		if err := downloads.Delete(a.cfg.Storage.LibraryDir, removableExtras); err != nil {
+		if err := downloads.DeleteStorage(a.cfg.Storage, removableExtras); err != nil {
 			return nil, err
 		}
 		a.activity.Infof("library", "%s: removed %d file(s) not advertised by the server", entry.TitleID, len(removableExtras))
@@ -550,7 +590,7 @@ func (a *App) removeNonRPCS3TitleFolders(entries []rpcs3.Entry) error {
 	for _, entry := range entries {
 		allowed = append(allowed, entry.TitleID)
 	}
-	targets, err := library.ExtraTitleFolders(a.cfg.Storage.LibraryDir, "ps3", allowed)
+	targets, err := library.ExtraTitleFolders(a.cfg.Storage.LibraryDir, "ps3", allowed, a.cfg.Storage)
 	if err != nil {
 		return err
 	}
@@ -558,7 +598,7 @@ func (a *App) removeNonRPCS3TitleFolders(entries []rpcs3.Entry) error {
 	if len(targets) == 0 {
 		return nil
 	}
-	if err := downloads.Delete(a.cfg.Storage.LibraryDir, targets); err != nil {
+	if err := downloads.DeleteStorage(a.cfg.Storage, targets); err != nil {
 		return err
 	}
 	a.activity.Infof("library", "Removed %d PS3 title folder(s) not present in RPCS3", len(targets))
@@ -731,10 +771,7 @@ func (a *App) pendingLibraryPKGsPS3() ([]pkg.DiscoveredPKG, error) {
 	if hdd0Game == "" {
 		return nil, fmt.Errorf("dev_hdd0/game path not set")
 	}
-	titleRoot, err := config.TitleDirForRoot(a.cfg.Storage.LibraryDir, "ps3")
-	if err != nil {
-		return nil, err
-	}
+	titleRoot := a.cfg.Storage.TitleRoot("ps3")
 	if _, err := os.Stat(titleRoot); err != nil {
 		if os.IsNotExist(err) {
 			return []pkg.DiscoveredPKG{}, nil
@@ -777,7 +814,7 @@ func (a *App) emitDownloadLibrary() {
 		return
 	}
 
-	titles, err := downloads.Scan(a.cfg.Storage.LibraryDir)
+	titles, err := downloads.ScanStorage(a.cfg.Storage)
 	if err != nil {
 		a.wailsApp.Event.Emit("downloads:error", err.Error())
 		return

@@ -28,7 +28,13 @@ type RPCS3 struct {
 }
 
 type Storage struct {
-	LibraryDir string `toml:"library_dir" json:"library_dir"`
+	LibraryDir string                     `toml:"library_dir" json:"library_dir"`
+	Platforms  map[string]PlatformStorage `toml:"platforms" json:"platforms"`
+}
+
+type PlatformStorage struct {
+	TitleUpdatesDir string `toml:"title_updates_dir" json:"title_updates_dir"`
+	FirmwareDir     string `toml:"firmware_dir" json:"firmware_dir"`
 }
 
 type Network struct {
@@ -53,6 +59,7 @@ func Default() *Config {
 	return &Config{
 		Storage: Storage{
 			LibraryDir: libraryDir,
+			Platforms:  map[string]PlatformStorage{"ps3": {}, "ps4": {}, "ps5": {}, "psvita": {}},
 		},
 		Network: Network{
 			ParallelDownloads: 5,

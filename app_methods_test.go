@@ -19,6 +19,7 @@ import (
 	"PSNWDL/internal/activity"
 	"PSNWDL/internal/config"
 	"PSNWDL/internal/jobs"
+	"PSNWDL/internal/layout"
 	"PSNWDL/internal/library"
 	"PSNWDL/internal/pkg/pkgtest"
 	"PSNWDL/internal/psn"
@@ -214,7 +215,27 @@ func hasActivity(app *App, scope, fragment string) bool {
 }
 
 func titleFile(app *App, tid, version string) string {
-	return filepath.Join(app.GetConfig().Storage.LibraryDir, "ps3", "title", tid, tid+"_"+version+".pkg")
+	storage := app.GetConfig().Storage
+	dir, err := layout.TitleDir(storage.TitleRoot("ps3"), tid, "")
+	if err != nil {
+		panic(err)
+	}
+	rawURL := "https://example.com/" + tid + "-" + version + ".pkg"
+	if fake, ok := app.psn.(*fakePSN); ok {
+		if title := fake.titles[tid]; title != nil {
+			for _, update := range title.Updates {
+				if update.Version == version && update.URL != "" {
+					rawURL = update.URL
+					break
+				}
+			}
+		}
+	}
+	rel, err := layout.PackageRelative(version, rawURL, false)
+	if err != nil {
+		panic(err)
+	}
+	return filepath.Join(dir, rel)
 }
 
 func writeFile(t *testing.T, path string, data []byte) {
@@ -505,7 +526,7 @@ func TestAutoDetectAndListRPCS3Library(t *testing.T) {
 
 func TestReconcileTitlePS3(t *testing.T) {
 	fake := &fakePSN{titles: map[string]*psn.Title{
-		"BCUS98114": {ID: "BCUS98114", Name: "Game", Updates: []psn.Update{{Version: "01.01"}, {Version: "01.02"}}},
+		"BCUS98114": {ID: "BCUS98114", Name: "Game", Updates: []psn.Update{{Version: "01.01", URL: "https://example.com/BCUS98114-01.01.pkg"}, {Version: "01.02", URL: "https://example.com/BCUS98114-01.02.pkg"}}},
 	}}
 	app, _ := startTestAppWith(t, "", fake)
 	installDir := t.TempDir()
@@ -690,7 +711,7 @@ func TestLibraryInstallPS3InstallsOnlyNewerPKGs(t *testing.T) {
 	for _, version := range []string{"01.01", "01.02", "01.03"} {
 		pkgtest.WriteTitlePKG(t, titleFile(app, "BCUS98114", version), "BCUS98114", version, "Game")
 	}
-	pkgtest.WriteTitlePKG(t, filepath.Join(filepath.Dir(titleFile(app, "BCUS98114", "x")), "copy", "dup.pkg"), "BCUS98114", "01.03", "Game")
+	pkgtest.WriteTitlePKG(t, filepath.Join(filepath.Dir(titleFile(app, "BCUS98114", "01.03")), "copy", "dup.pkg"), "BCUS98114", "01.03", "Game")
 	pkgtest.WriteTitlePKG(t, titleFile(app, "BLES00001", "01.00"), "BLES00001", "01.00", "Other")
 
 	if n, err := pendingTotal(app); err != nil || n != 3 {

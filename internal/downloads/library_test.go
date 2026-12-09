@@ -8,18 +8,21 @@ import (
 
 func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 	root := t.TempDir()
-	firmwareDir := filepath.Join(root, "ps3", "firmware", "us")
-	titleDir := filepath.Join(root, "ps3", "title", "BCUS98114")
+	firmwareDir := filepath.Join(root, "ps3", "@firmware", "us")
+	titleDir := filepath.Join(root, "ps3", "@updates", "BCUS98114")
 	if err := os.MkdirAll(firmwareDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(titleDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.MkdirAll(filepath.Join(titleDir, "[TU-01.05]"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(firmwareDir, "firmware_4.93.pup"), []byte("pup"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(titleDir, "BCUS98114_01.05.pkg"), []byte("pkg"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(titleDir, "[TU-01.05]", "update.pkg"), []byte("pkg"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// A download in progress, alone in its title folder or beside a finished
@@ -27,7 +30,7 @@ func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(titleDir, "BCUS98114_01.06.pkg.part"), []byte("part"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	partialDir := filepath.Join(root, "ps3", "title", "BLES00001")
+	partialDir := filepath.Join(root, "ps3", "@updates", "BLES00001")
 	if err := os.MkdirAll(partialDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -59,11 +62,14 @@ func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 
 func TestDeletePrunesEmptyTitleDirectories(t *testing.T) {
 	root := t.TempDir()
-	titleDir := filepath.Join(root, "ps3", "title", "BCUS98114")
+	titleDir := filepath.Join(root, "ps3", "@updates", "BCUS98114")
 	if err := os.MkdirAll(titleDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	file := filepath.Join(titleDir, "BCUS98114_01.05.pkg")
+	if err := os.MkdirAll(filepath.Join(titleDir, "[TU-01.05]"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(titleDir, "[TU-01.05]", "update.pkg")
 	if err := os.WriteFile(file, []byte("pkg"), 0o644); err != nil {
 		t.Fatal(err)
 	}

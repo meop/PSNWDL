@@ -20,6 +20,36 @@
   let configPath = $state('')
   let libraryDirInput = $state('')
   let libraryDirError = $state('')
+  let platformInputs = $state<Record<string, { title_updates_dir: string; firmware_dir: string }>>({})
+  let platformErrors = $state<Record<string, string>>({})
+
+  function loadPlatformInputs(next: config.Config, previous?: config.Config) {
+    for (const mode of MODES) {
+      const value = next.storage.platforms?.[mode.value]
+      const old = previous?.storage.platforms?.[mode.value]
+      if (!previous || JSON.stringify(value) !== JSON.stringify(old)) {
+        platformInputs[mode.value] = { title_updates_dir: value?.title_updates_dir ?? '', firmware_dir: value?.firmware_dir ?? '' }
+      }
+    }
+  }
+
+  async function commitPlatform(mode: string, field: 'title_updates_dir' | 'firmware_dir') {
+    if (!cfg) return
+    const key = `${mode}-${field}`
+    const value = platformInputs[mode][field].trim()
+    platformErrors[key] = value ? await validatePath('storage', value) : ''
+    if (platformErrors[key]) return
+    const paths = new config.PlatformStorage({ ...cfg.storage.platforms?.[mode], [field]: value })
+    platformErrors[key] = await applyConfig(new config.Config({ ...cfg, storage: { ...cfg.storage, platforms: { ...cfg.storage.platforms, [mode]: paths } } }))
+  }
+
+  async function browsePlatform(mode: string, field: 'title_updates_dir' | 'firmware_dir') {
+    if (!cfg) return
+    const selected = await PickDirectory('Select download folder', platformInputs[mode][field] || cfg.storage.library_dir)
+    if (!selected) return
+    platformInputs[mode][field] = selected
+    await commitPlatform(mode, field)
+  }
   let detectedGamesYML = $state('')
   let gamesYMLInput = $state('')
   let gamesYMLError = $state('')
@@ -41,6 +71,7 @@
   $effect(() => {
     const off = Events.On('config:updated', ({ data: next }) => {
       const prev = cfg
+      if (next) loadPlatformInputs(next, prev ?? undefined)
       if (!prev || !next) return
       if (next.storage.library_dir !== prev.storage.library_dir) {
         libraryDirInput = next.storage.library_dir
@@ -70,6 +101,7 @@
       AutoDetectGamesYML(),
     ])
 
+    loadPlatformInputs(nextCfg)
     configPath = nextConfigPath
     libraryDirInput = nextCfg.storage.library_dir
     libraryDirError = ''
@@ -199,7 +231,7 @@
     return idx > 0 ? path.slice(0, idx) : ''
   }
 
-  async function validatePath(kind: 'library' | 'games_yml' | 'hdd0_game', path: string): Promise<string> {
+  async function validatePath(kind: 'library' | 'games_yml' | 'hdd0_game' | 'storage', path: string): Promise<string> {
     try {
       await ValidateSettingsPath(kind, path)
       return ''
@@ -208,7 +240,7 @@
     }
   }
 
-  function invalidPathMessage(kind: 'library' | 'games_yml' | 'hdd0_game'): string {
+  function invalidPathMessage(kind: 'library' | 'games_yml' | 'hdd0_game' | 'storage'): string {
     if (kind === 'games_yml') return 'Choose an existing file named games.yml'
     if (kind === 'hdd0_game') return 'Choose an existing dev_hdd0/game folder'
     return 'Choose a valid folder path'
@@ -404,9 +436,36 @@
             </div>
             <span></span>
             <span class="col-span-2 pt-1 text-xs {libraryDirError ? 'text-error-fg' : 'text-muted-soft'}">
-              {libraryDirError || 'Download cache folder'}
+              {libraryDirError || 'Default library root; platform folders below can override it'}
             </span>
           </div>
+        </div>
+        <div class="mt-3 space-y-3">
+          {#each MODES as platform (platform.value)}
+            {#if platformInputs[platform.value]}
+              <div class="panel p-4">
+                <h3 class="mb-3 text-sm font-medium">{platform.label} downloads</h3>
+                <div class="space-y-3">
+                  {#each ['title_updates_dir', 'firmware_dir'] as field}
+                    {@const kind = field as 'title_updates_dir' | 'firmware_dir'}
+                    {@const key = `${platform.value}-${kind}`}
+                    <div>
+                      <label for={key} class="mb-1 block text-xs text-muted">{kind === 'title_updates_dir' ? 'Title updates' : 'Firmware'}</label>
+                      <div class="flex gap-2">
+                        <input id={key} class="input min-w-0 flex-1 px-2 py-1 font-mono text-sm" class:invalid-input={platformErrors[key]}
+                          bind:value={platformInputs[platform.value][kind]}
+                          placeholder={`Default: ${cfg.storage.library_dir}/${platform.value}/${kind === 'title_updates_dir' ? '@updates' : '@firmware'}`}
+                          oninput={() => (platformErrors[key] = '')} onchange={() => commitPlatform(platform.value, kind)} />
+                        <button onclick={() => browsePlatform(platform.value, kind)} class="btn btn-secondary">Browse</button>
+                      </div>
+                      {#if platformErrors[key]}<p class="mt-1 text-xs text-error-fg">{platformErrors[key]}</p>{/if}
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+          {/each}
+          <p class="text-xs text-muted-soft">Leave a path blank to use the default. Title and firmware folders must be separate. Saving paths does not move existing downloads.</p>
         </div>
       </section>
 

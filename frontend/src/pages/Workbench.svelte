@@ -569,18 +569,19 @@
         (row.kind !== 'Firmware' || title.region === row.region)
     )
     if (!cachedTitle) return false
+    const filename = decodeURIComponent(new URL(row.url).pathname.split('/').pop() || '')
     const version = row.kind === 'DRM-free' ? `${row.version}_drm_free` : row.version
-    return (cachedTitle.files ?? []).some((file) => file.version === version)
+    return (cachedTitle.files ?? []).some((file) => file.version === version && file.name === filename)
   }
 
   function applyLibraryStateToRow(row: library.Row): library.Row {
     const updates = row.updates ?? []
     if (updates.length === 0 && row.status !== library.Status.StatusNone) return row
-    const uniqueUpdates = [...new Map(updates.map((update) => [update.version, update])).values()]
+    const uniqueUpdates = [...new Map(updates.map((update) => [update.url, update])).values()]
     const localFiles =
       libraryState.titles.find((title) => title.mode === 'ps3' && title.title_id === row.title_id)?.files ?? []
     const downloadedCount = uniqueUpdates.filter((update) =>
-      localFiles.some((file) => file.version === update.version && (!update.size || file.size === update.size))
+      localFiles.some((file) => file.version === update.version && file.name === decodeURIComponent(new URL(update.url).pathname.split('/').pop() || '') && (!update.size || file.size === update.size))
     ).length
     return new library.Row({
       ...row,
@@ -1211,7 +1212,8 @@
                             onchange={(event) => toggleTitle(title, event.currentTarget.checked)}
                           />
                           <div class="min-w-0">
-                            <div class="font-semibold text-fg-strong">{title.title_id}</div>
+                            <div class="font-semibold text-fg-strong">{title.name || title.title_id}</div>
+                            <div class="font-mono text-xs text-muted-soft">{title.title_id}</div>
                             <div class="truncate font-mono text-muted-soft" title={title.path}>{title.path}</div>
                           </div>
                           <span class="text-muted">{title.file_count} files · {formatSize(title.total_size)}</span>

@@ -69,18 +69,25 @@ func (f *fakePSN) LookupPS3(_ context.Context, tid string) (*psn.Title, error) {
 		return nil, err
 	}
 	if title, ok := f.titles[tid]; ok {
-		return title, nil
+		copy := *title
+		copy.Updates = append([]psn.Update(nil), title.Updates...)
+		for i := range copy.Updates {
+			if copy.Updates[i].URL == "" {
+				copy.Updates[i].URL = "https://example.com/update.pkg"
+			}
+		}
+		return &copy, nil
 	}
 	return &psn.Title{ID: tid}, nil
 }
 
 func writeCachedPKG(t *testing.T, root, tid, version string) string {
 	t.Helper()
-	dir := filepath.Join(root, "ps3", "title", tid)
+	dir := filepath.Join(root, "ps3", "@updates", tid, "[TU-"+version+"]")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(dir, tid+"_"+version+".pkg")
+	path := filepath.Join(dir, "update.pkg")
 	if err := os.WriteFile(path, []byte("fake"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -211,9 +218,9 @@ func TestPlanTitleSyncFindsGapsAndExtras(t *testing.T) {
 	writeCachedPKG(t, root, tid, "01.02")
 	extra := writeCachedPKG(t, root, tid, "99.99")
 	updates := []psn.Update{
-		{Version: "01.01", URL: "https://example.com/1.pkg"},
-		{Version: "01.02", URL: "https://example.com/2.pkg"},
-		{Version: "01.03", URL: "https://example.com/3.pkg"},
+		{Version: "01.01", URL: "https://example.com/update.pkg"},
+		{Version: "01.02", URL: "https://example.com/update.pkg"},
+		{Version: "01.03", URL: "https://example.com/update.pkg"},
 	}
 
 	plan, err := PlanTitleSync(root, "ps3", tid, updates)
@@ -267,7 +274,7 @@ func TestStatusForCounts(t *testing.T) {
 func TestExtraTitleFolders(t *testing.T) {
 	root := t.TempDir()
 	for _, titleID := range []string{"BCUS98114", "BLES01234"} {
-		if err := os.MkdirAll(filepath.Join(root, "ps3", "title", titleID), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(root, "ps3", "@updates", titleID), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -276,7 +283,7 @@ func TestExtraTitleFolders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ExtraTitleFolders: %v", err)
 	}
-	want := filepath.Join(root, "ps3", "title", "BLES01234")
+	want := filepath.Join(root, "ps3", "@updates", "BLES01234")
 	if len(extras) != 1 || extras[0] != want {
 		t.Fatalf("extras = %+v, want %s", extras, want)
 	}

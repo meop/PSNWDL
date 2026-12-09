@@ -1,0 +1,17 @@
+[
+  {
+    "version": "01.05",
+    "url": "https://example.invalid/UP9000-BCUS98114_00-A0105.pkg",
+    "relative": "[TU-01.05]/UP9000-BCUS98114_00-A0105.pkg"
+  },
+  {
+    "version": "01.05",
+    "url": "https://example.invalid/second.pkg?cache=1",
+    "relative": "[TU-01.05]/second.pkg"
+  },
+  {
+    "version": "02.00",
+    "url": "https://example.invalid/Patch%20A.pkg",
+    "relative": "[TU-02.00]/Patch A.pkg"
+  }
+]
