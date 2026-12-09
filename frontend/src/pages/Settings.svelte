@@ -2,7 +2,6 @@
   import { onMount } from 'svelte'
   import {
     AutoDetectGamesYML,
-    ConfigFilePath,
     GetConfig,
     PickDirectory,
     PickGamesYML,
@@ -17,9 +16,6 @@
   import { libraryState as emulatorState } from '../app/libraryStore.svelte'
 
   let cfg = $state<config.Config | null>(null)
-  let configPath = $state('')
-  let libraryDirInput = $state('')
-  let libraryDirError = $state('')
   let platformInputs = $state<Record<string, { title_updates_dir: string; firmware_dir: string }>>({})
   let platformErrors = $state<Record<string, string>>({})
 
@@ -73,10 +69,6 @@
       const prev = cfg
       if (next) loadPlatformInputs(next, prev ?? undefined)
       if (!prev || !next) return
-      if (next.storage.library_dir !== prev.storage.library_dir) {
-        libraryDirInput = next.storage.library_dir
-        libraryDirError = ''
-      }
       if (next.rpcs3.games_yml !== prev.rpcs3.games_yml) {
         gamesYMLInput = next.rpcs3.games_yml
         gamesYMLError = ''
@@ -95,16 +87,12 @@
   })
 
   async function hydrateSettings() {
-    const [nextCfg, nextConfigPath, nextDetectedGamesYML] = await Promise.all([
+    const [nextCfg, nextDetectedGamesYML] = await Promise.all([
       GetConfig(),
-      ConfigFilePath(),
       AutoDetectGamesYML(),
     ])
 
     loadPlatformInputs(nextCfg)
-    configPath = nextConfigPath
-    libraryDirInput = nextCfg.storage.library_dir
-    libraryDirError = ''
     gamesYMLInput = nextCfg.rpcs3.games_yml
     gamesYMLError = ''
     hdd0Input = nextCfg.rpcs3.hdd0_game
@@ -154,28 +142,6 @@
     await applyConfig(
       new config.Config({ ...cfg, network: { ...cfg.network, [field]: value } })
     )
-  }
-
-  async function commitLibraryDir() {
-    if (!cfg || libraryDirInput === cfg.storage.library_dir) return
-    const newDir = libraryDirInput
-    libraryDirError = await validatePath('library', newDir)
-    if (libraryDirError) return
-    libraryDirError = await applyConfig(
-      new config.Config({
-        ...cfg,
-        storage: { ...cfg.storage, library_dir: newDir },
-      })
-    )
-    if (!libraryDirError) libraryDirInput = cfg.storage.library_dir
-  }
-
-  async function browseLibraryDir() {
-    if (!cfg) return
-    const picked = await PickDirectory('Select PSNWDL library folder', libraryDirInput || cfg.storage.library_dir)
-    if (!picked) return
-    libraryDirInput = picked
-    await commitLibraryDir()
   }
 
   async function browseGamesYML() {
@@ -231,7 +197,7 @@
     return idx > 0 ? path.slice(0, idx) : ''
   }
 
-  async function validatePath(kind: 'library' | 'games_yml' | 'hdd0_game' | 'storage', path: string): Promise<string> {
+  async function validatePath(kind: 'games_yml' | 'hdd0_game' | 'storage', path: string): Promise<string> {
     try {
       await ValidateSettingsPath(kind, path)
       return ''
@@ -240,7 +206,7 @@
     }
   }
 
-  function invalidPathMessage(kind: 'library' | 'games_yml' | 'hdd0_game' | 'storage'): string {
+  function invalidPathMessage(kind: 'games_yml' | 'hdd0_game' | 'storage'): string {
     if (kind === 'games_yml') return 'Choose an existing file named games.yml'
     if (kind === 'hdd0_game') return 'Choose an existing dev_hdd0/game folder'
     return 'Choose a valid folder path'
@@ -295,16 +261,6 @@
       {#if saveError}
         <p class="text-sm text-error-fg" role="alert">{saveError}</p>
       {/if}
-      <section>
-        <h2 class="mb-2 text-sm font-medium text-fg">Config</h2>
-        <div class="panel p-4">
-          <div class="grid grid-cols-[13rem_1fr] items-center gap-x-4 gap-y-2 text-sm">
-            <div class="text-muted">Path</div>
-            <div class="break-all font-mono text-fg">{configPath}</div>
-          </div>
-        </div>
-      </section>
-
       <section>
         <h2 class="mb-2 text-sm font-medium text-fg">Interface</h2>
         <div class="panel p-4">
@@ -417,55 +373,40 @@
       </section>
 
       <section>
-        <h2 class="mb-2 text-sm font-medium text-fg">Storage</h2>
-        <div class="panel p-4">
-          <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
-            <label for="library-dir" class="pt-1 text-muted">Library</label>
-            <div class="col-span-2 min-w-0">
-              <div class="flex gap-2">
-                <input
-                  id="library-dir"
-                  bind:value={libraryDirInput}
-                  oninput={() => (libraryDirError = '')}
-                  onchange={commitLibraryDir}
-                  class="input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
-                  class:invalid-input={libraryDirError}
-                />
-                <button onclick={browseLibraryDir} class="btn btn-secondary">Browse</button>
-              </div>
-            </div>
-            <span></span>
-            <span class="col-span-2 pt-1 text-xs {libraryDirError ? 'text-error-fg' : 'text-muted-soft'}">
-              {libraryDirError || 'Default library root; platform folders below can override it'}
-            </span>
-          </div>
-        </div>
-        <div class="mt-3 space-y-3">
+        <h2 class="mb-2 text-sm font-medium text-fg">Library</h2>
+        <div class="space-y-3">
           {#each MODES as platform (platform.value)}
             {#if platformInputs[platform.value]}
-              <div class="panel p-4">
-                <h3 class="mb-3 text-sm font-medium">{platform.label} downloads</h3>
-                <div class="space-y-3">
-                  {#each ['title_updates_dir', 'firmware_dir'] as field}
-                    {@const kind = field as 'title_updates_dir' | 'firmware_dir'}
-                    {@const key = `${platform.value}-${kind}`}
-                    <div>
-                      <label for={key} class="mb-1 block text-xs text-muted">{kind === 'title_updates_dir' ? 'Title updates' : 'Firmware'}</label>
-                      <div class="flex gap-2">
-                        <input id={key} class="input min-w-0 flex-1 px-2 py-1 font-mono text-sm" class:invalid-input={platformErrors[key]}
+              <div>
+                <div class="mb-2 text-xs font-semibold tracking-wide text-muted-soft">{platform.label}</div>
+                <div class="panel p-4">
+                  <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
+                    {#each ['firmware_dir', 'title_updates_dir'] as field}
+                      {@const kind = field as 'firmware_dir' | 'title_updates_dir'}
+                      {@const key = `${platform.value}-${kind}`}
+                      <label for={key} class="pt-1 text-muted">{kind === 'firmware_dir' ? 'Firmware' : 'Title updates'}</label>
+                      <div class="col-span-2 flex min-w-0 gap-2">
+                        <input
+                          id={key}
                           bind:value={platformInputs[platform.value][kind]}
-                          placeholder={`Default: ${cfg.storage.library_dir}/${platform.value}/${kind === 'title_updates_dir' ? '@updates' : '@firmware'}`}
-                          oninput={() => (platformErrors[key] = '')} onchange={() => commitPlatform(platform.value, kind)} />
+                          placeholder={`${cfg.storage.library_dir}/${platform.value}/${kind === 'firmware_dir' ? '@firmware' : '@updates'}`}
+                          oninput={() => (platformErrors[key] = '')}
+                          onchange={() => commitPlatform(platform.value, kind)}
+                          class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
+                          class:invalid-input={platformErrors[key]}
+                        />
                         <button onclick={() => browsePlatform(platform.value, kind)} class="btn btn-secondary">Browse</button>
                       </div>
-                      {#if platformErrors[key]}<p class="mt-1 text-xs text-error-fg">{platformErrors[key]}</p>{/if}
-                    </div>
-                  {/each}
+                      {#if platformErrors[key]}
+                        <span></span>
+                        <span class="col-span-2 pt-1 text-xs text-error-fg">{platformErrors[key]}</span>
+                      {/if}
+                    {/each}
+                  </div>
                 </div>
               </div>
             {/if}
           {/each}
-          <p class="text-xs text-muted-soft">Leave a path blank to use the default. Title and firmware folders must be separate. Saving paths does not move existing downloads.</p>
         </div>
       </section>
 
@@ -483,7 +424,7 @@
                     bind:value={gamesYMLInput}
                     oninput={() => (gamesYMLError = '')}
                     onchange={commitGamesYML}
-                    class="input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
+                    class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
                     class:invalid-input={gamesYMLError}
                   />
                   {#if detectedGamesYML && gamesYMLInput !== detectedGamesYML}
@@ -503,14 +444,14 @@
                     bind:value={hdd0Input}
                     oninput={() => (hdd0Error = '')}
                     onchange={commitHDD0Game}
-                    class="input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
+                    class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
                     class:invalid-input={hdd0Error}
                   />
                   <button onclick={browseHDD0Game} class="btn btn-secondary">Browse</button>
                 </div>
                 <span></span>
                 <span class="col-span-2 pt-1 text-xs {hdd0Error ? 'text-error-fg' : 'text-muted-soft'}">
-                  {hdd0Error || 'Game install folder for Library PKGs'}
+                  {hdd0Error || 'Game install folder for library pkgs'}
                 </span>
               </div>
             </div>
@@ -523,6 +464,17 @@
 </div>
 
 <style>
+  .path-input,
+  .path-input::placeholder {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .path-input::placeholder {
+    color: var(--c-muted-soft);
+    opacity: 1;
+  }
+
   :global(.invalid-input) {
     border-color: var(--c-error);
     background: var(--c-error-bg);

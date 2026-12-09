@@ -427,7 +427,7 @@ setups.
 
 ### Archive layout and game-libs interoperability
 
-Settings → Storage offers separate title-update and firmware paths for PS3, PS4,
+Settings → Library offers separate title-update and firmware paths for PS3, PS4,
 PS5 and PSVita. Blank overrides use `<library_dir>/<mode>/@updates` and
 `<library_dir>/<mode>/@firmware`. Paths can be absolute local or network-share
 folders. Saving paths does not move existing downloads or create empty per-title

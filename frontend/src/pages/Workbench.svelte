@@ -1262,8 +1262,8 @@
     grid-template-columns: minmax(24rem, 1fr) minmax(24rem, 1fr);
     grid-template-rows: minmax(17rem, 1fr) minmax(17rem, 1fr);
     grid-template-areas:
-      'library activity'
-      'downloader emulator';
+      'downloader activity'
+      'library emulator';
     gap: 0.75rem;
     min-height: 0;
     height: 100%;
