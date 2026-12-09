@@ -939,7 +939,7 @@
     <div class="workbench-panel-head">
       <div>
         <h2>Emulator</h2>
-        <p>{mode === 'ps3' ? 'Game updates for RPCS3' : 'RPCS3 integration'}</p>
+        <p>{mode === 'ps3' ? 'Update RPCS3 games' : 'RPCS3 integration'}</p>
       </div>
       {#if mode === 'ps3'}
         <div class="flex flex-wrap items-center justify-end gap-2">
@@ -1061,7 +1061,7 @@
     <div class="workbench-panel-head">
       <div>
         <h2>Library</h2>
-        <p>Stored {modeLabel} updates</p>
+        <p>Store {modeLabel} updates</p>
       </div>
       <div class="flex items-center gap-2">
         <button onclick={deleteSelectedLibrary} disabled={selectedLibraryCount === 0 || libraryState.deleting} class="btn btn-secondary">

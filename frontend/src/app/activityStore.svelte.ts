@@ -6,7 +6,7 @@ import type * as activity from '../../bindings/PSNWDL/internal/activity'
 export type LogEntry = activity.Entry
 
 export const ACTIVITY_SCOPE_LABELS: Record<string, string> = {
-  all: 'All', psn: 'Network', jobs: 'Downloads', library: 'Library', pkg: 'Packages',
+  all: 'All', psn: 'Network', jobs: 'Download', library: 'Library', pkg: 'Package',
 }
 
 export function activityScopeLabel(scope: string): string {

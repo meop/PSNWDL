@@ -56,10 +56,10 @@
   <div class={embedded ? 'workbench-panel-head' : 'page-header flex items-center justify-between gap-3'}>
     <div>
       <h1 class="{embedded ? '' : 'page-title'}">Activity</h1>
-      <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>Searches, downloads and installs</p>
+      <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>View app activity</p>
     </div>
     <div class="flex items-center gap-2">
-      <button onclick={() => (paused = !paused)} class="btn btn-secondary w-28 justify-center">
+      <button onclick={() => (paused = !paused)} class="btn btn-secondary">
         {paused ? 'Resume scroll' : 'Pause scroll'}
       </button>
       <button onclick={clearLog} class="btn btn-secondary">Clear</button>
