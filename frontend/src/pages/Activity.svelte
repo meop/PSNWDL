@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import EmptyState from '../components/EmptyState.svelte'
-  import { activityEntries, clearActivityLog, formatLogLine, activityScopeLabel, ACTIVITY_SCOPE_LABELS as SCOPE_LABELS } from '../app/activityStore.svelte'
+  import { activityEntries, clearActivityLog, formatLogLine, activityScopeLabel, activityEmptyMessage, ACTIVITY_SCOPE_LABELS as SCOPE_LABELS } from '../app/activityStore.svelte'
 
   interface Props {
     embedded?: boolean
@@ -12,7 +12,7 @@
   let logEntries = $derived($activityEntries)
   let selectedScope = $state<string>('all')
   let paused = $state(false)
-  let logContainer: HTMLElement
+  let logContainer = $state<HTMLElement | undefined>()
 
   async function clearLog() {
     await clearActivityLog(selectedScope)
@@ -79,13 +79,15 @@
     {/each}
   </div>
 
-  <div
-    bind:this={logContainer}
-    class="{embedded ? 'min-h-0 flex-1 rounded-none border-0' : 'h-[calc(100vh-12rem)]'} overflow-y-auto rounded border border-border bg-inset p-3 font-mono text-xs"
-  >
-    {#if filteredEntries.length === 0}
-      <EmptyState message={selectedScope === 'all' ? 'No activity yet.' : 'No activity for this filter.'} />
-    {:else}
+  {#if filteredEntries.length === 0}
+    <div class={embedded ? 'min-h-0 flex-1 overflow-auto' : 'h-[calc(100vh-12rem)] overflow-auto'}>
+      <EmptyState message={activityEmptyMessage(selectedScope)} />
+    </div>
+  {:else}
+    <div
+      bind:this={logContainer}
+      class="{embedded ? 'min-h-0 flex-1 rounded-none border-0' : 'h-[calc(100vh-12rem)]'} overflow-y-auto rounded border border-border bg-inset p-3 font-mono text-xs"
+    >
       {#each filteredEntries as entry, i (`${entry.ts}-${i}`)}
         <div class="mb-1 {LEVEL_COLORS[entry.level] ?? ''}">
           <span class="opacity-60">{formatTimestamp(entry.ts)}</span>
@@ -96,6 +98,6 @@
           <span class="ml-1">{entry.message}</span>
         </div>
       {/each}
-    {/if}
-  </div>
+    </div>
+  {/if}
 </div>

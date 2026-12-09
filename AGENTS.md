@@ -185,15 +185,20 @@ module root to regenerate the TS models/bindings, then rebuild.
   by pages — don't inline `<p>Loading…</p>` per page.
 
 ### UI copy
-+- Use games for RPCS3 entries, title IDs for Sony identifiers, and packages for
-+  downloaded files; reserve .pkg for actual filenames and format details.
-+- Empty states describe the actual state and the next available action. Keep
-+  initial, loading, no-results, filtered-empty and failed states distinct.
-+- Pane descriptions explain their purpose without internal terms such as
-+  reconciliation, jobs, discovery or configured paths.
-+
-+### Theming
-+- To add a new semantic color: add the variable to **both** `:root` and
+- Use games for RPCS3 entries, title IDs for Sony identifiers, and packages for
+  stored files; reserve .pkg for actual filenames and format details.
+- Preserve short control labels during copy cleanup. Activity filters use generic
+  category names, without platform or service branding.
+- Empty states briefly describe the current state; do not add workflow guidance
+  unless requested. Keep initial, loading, no-results and failed states distinct.
+  Activity empty states name the selected category and end with "yet."
+- Empty placeholders render outside content-specific containers, so log styling
+  does not leak into the shared EmptyState component.
+- Pane descriptions explain their purpose without internal terms such as
+  reconciliation, jobs, discovery or configured paths.
+
+### Theming
+- To add a new semantic color: add the variable to **both** `:root` and
   `[data-theme='light']` in `style.css`, then map it under `@theme inline` as
   `--color-<name>: var(--c-<name>)`. Components can then use `bg-<name>` etc.
 

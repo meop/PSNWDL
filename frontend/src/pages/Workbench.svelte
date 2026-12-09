@@ -829,7 +829,7 @@
     <div class="workbench-panel-head">
       <div>
         <h2>Downloader</h2>
-        <p>Find {modeLabel} updates</p>
+        <p>Download {modeLabel} updates</p>
       </div>
       <form
         class="flex min-w-0 flex-wrap items-center justify-end gap-2"
@@ -852,8 +852,8 @@
           class:invisible={source !== 'title'}
         />
         <select bind:value={source} onchange={() => (downloadError = null)} aria-label="Download type" class="input header-control h-8 px-2">
-          <option value="firmware">Firmware updates</option>
-          {#if mode !== 'ps5'}<option value="title">Title updates</option>{/if}
+          <option value="firmware">Firmware</option>
+          {#if mode !== 'ps5'}<option value="title">Title</option>{/if}
         </select>
         <button type="submit" disabled={!canSourceSearch} class="btn btn-secondary">Search</button>
       </form>
@@ -873,14 +873,14 @@
       {:else if downloadRows.length === 0}
         <EmptyState message={
           sourceError
-            ? 'Select Search to try again.'
+            ? 'Updates could not be loaded.'
             : source === 'title'
               ? titleState.result
                 ? `No title updates found for ${titleState.result.id}.`
-                : 'Enter a title ID and select Search to find updates.'
+                : 'No title updates to show.'
               : cachedFirmware
                 ? 'No firmware updates found.'
-                : 'Select Search to find firmware updates.'
+                : 'No firmware updates to show.'
         } />
       {:else}
         <table class="data-table table-fixed" style={downloadTableMinWidth ? `min-width: ${downloadTableMinWidth}px` : undefined}>
@@ -970,7 +970,7 @@
     </div>
 
     {#if mode !== 'ps3'}
-      <EmptyState message="Emulator integration is available for PS3 through RPCS3." />
+      <EmptyState message={`No emulator integration for ${modeLabel}.`} />
     {:else if !emulatorState.cfg}
       <Loading label="Loading RPCS3 settings…" />
     {:else}
@@ -983,21 +983,16 @@
         </div>
       {/if}
 
-      {#if isMissingInstallConfig() && !isMissingGamesConfig()}
-        <div class="border-b border-border px-3 py-2 text-xs text-muted">
-          Choose Game packages in Settings → Emulator to install updates.
-        </div>
-      {/if}
       <div class="min-h-0 flex-1 overflow-auto">
         {#if isMissingGamesConfig()}
-          <EmptyState message="Choose Game list in Settings → Emulator to show RPCS3 games." />
+          <EmptyState message="No game list configured." />
         {:else if emulatorState.loading}
           <Loading label="Loading RPCS3 games…" />
         {:else if emulatorState.rows.length === 0}
-          <EmptyState message={emulatorState.loadError ? 'No games could be loaded.' : 'No games found in the RPCS3 game list.'} />
+          <EmptyState message={emulatorState.loadError ? 'No games could be loaded.' : 'No games in the RPCS3 game list.'} />
         {:else if visibleEmulatorRows.length === 0}
           <EmptyState
-            message={`Game folders were not found for ${missingInstallCount === 1 ? 'this game' : 'these games'}. Select Show missing games to view them.`}
+            message={missingInstallCount === 1 ? 'The game folder was not found.' : 'The game folders were not found.'}
           />
         {:else}
           <table class="data-table table-fixed" style={emulatorTableMinWidth ? `min-width: ${emulatorTableMinWidth}px` : undefined}>
@@ -1066,7 +1061,7 @@
     <div class="workbench-panel-head">
       <div>
         <h2>Library</h2>
-        <p>Downloaded {modeLabel} updates</p>
+        <p>Stored {modeLabel} updates</p>
       </div>
       <div class="flex items-center gap-2">
         <button onclick={deleteSelectedLibrary} disabled={selectedLibraryCount === 0 || libraryState.deleting} class="btn btn-secondary">
@@ -1083,11 +1078,11 @@
 
     <div class="min-h-0 flex-1 overflow-auto">
         {#if libraryState.loading && modeLibraryTitles.length === 0}
-          <Loading label="Loading downloaded updates…" />
+          <Loading label="Loading stored updates…" />
         {:else if modeLibraryTitles.length === 0}
-          <EmptyState message="No downloaded updates. Use Downloader to find updates." />
+          <EmptyState message="No stored updates." />
         {:else}
-          <div class="divide-y divide-border text-xs" role="tree" aria-label="Downloaded library">
+          <div class="divide-y divide-border text-xs" role="tree" aria-label="Stored updates">
             {#if firmwareLibraryRegions.length > 0}
               {@const firmwareFiles = filesForTitles(firmwareLibraryRegions)}
               {@const firmwareKey = `branch:${mode}:firmware`}

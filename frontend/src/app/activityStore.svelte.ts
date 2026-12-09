@@ -6,11 +6,22 @@ import type * as activity from '../../bindings/PSNWDL/internal/activity'
 export type LogEntry = activity.Entry
 
 export const ACTIVITY_SCOPE_LABELS: Record<string, string> = {
-  all: 'All', psn: 'PlayStation Network', jobs: 'Downloads', library: 'Library', pkg: 'Packages',
+  all: 'All', psn: 'Network', jobs: 'Downloads', library: 'Library', pkg: 'Packages',
 }
 
 export function activityScopeLabel(scope: string): string {
   return ACTIVITY_SCOPE_LABELS[scope] ?? scope
+}
+
+export function activityEmptyMessage(scope: string): string {
+  const messages: Record<string, string> = {
+    all: 'No activity yet.',
+    psn: 'No network activity yet.',
+    jobs: 'No download activity yet.',
+    library: 'No library activity yet.',
+    pkg: 'No package activity yet.',
+  }
+  return messages[scope] ?? messages.all
 }
 
 export const activityEntries = writable<LogEntry[]>([])

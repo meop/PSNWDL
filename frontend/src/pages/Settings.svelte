@@ -41,7 +41,7 @@
 
   async function browsePlatform(mode: string, field: 'title_updates_dir' | 'firmware_dir') {
     if (!cfg) return
-    const selected = await PickDirectory(`Select ${MODES.find((option) => option.value === mode)?.label ?? mode} ${field === 'firmware_dir' ? 'firmware updates' : 'title updates'} folder`, platformInputs[mode][field] || cfg.storage.library_dir)
+    const selected = await PickDirectory('Select download folder', platformInputs[mode][field] || cfg.storage.library_dir)
     if (!selected) return
     platformInputs[mode][field] = selected
     await commitPlatform(mode, field)
@@ -301,8 +301,8 @@
                 onchange={(e) => setUI('default_download', e.currentTarget.value)}
                 class="input w-full px-2 py-1 text-sm"
               >
-                <option value="firmware">Firmware updates</option>
-                <option value="title">Title updates</option>
+                <option value="firmware">Firmware</option>
+                <option value="title">Title</option>
               </select>
             </div>
             <span></span>
