@@ -120,6 +120,7 @@ jobs:
         run: |
           pnpm run build
           pnpm run check
+          pnpm run test
       - name: Build and vet Go code
         run: |
           go build ./...

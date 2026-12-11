@@ -472,3 +472,160 @@ func TestDestinationPathRejectsUnsafeInput(t *testing.T) {
 		}
 	}
 }
+
+// A failed replacement must not destroy a previously stored package, even
+// when the queue retries. Only verified bytes may become a Library file.
+func TestEnqueue_VerificationFailurePreservesExistingFile(t *testing.T) {
+	root := t.TempDir()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("corrupted firmware payload"))
+	}))
+	defer server.Close()
+	q := NewQueue(config.Network{ParallelDownloads: 1, Retries: 1}, root, NoopEmitter{}, activity.NewSink(NoopEmitter{}))
+	req := Request{TitleID: "firmware", Mode: "ps3", Region: "us", Kind: KindFirmware,
+		Update: psn.Update{Version: "4.93", URL: server.URL + "/PS3UPDAT.PUP", SHA1Sum: "deadbeef"}}
+	dest, err := q.destinationPath(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	original := []byte("previous verified package")
+	if err := os.WriteFile(dest, original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	id, err := q.Enqueue(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state := waitForTerminal(t, q, id, 5*time.Second); state != StateFailed {
+		t.Fatalf("state = %s", state)
+	}
+	got, err := os.ReadFile(dest)
+	if err != nil || string(got) != string(original) {
+		t.Fatalf("stored file was replaced: %q, %v", got, err)
+	}
+	if _, err := os.Stat(dest + ".part"); !os.IsNotExist(err) {
+		t.Fatalf("partial file remains: %v", err)
+	}
+}
+
+type verificationGate struct {
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (g *verificationGate) Emit(event string, data any) {
+	if event == EventJobState && data.(Job).State == StateVerifying {
+		close(g.entered)
+		<-g.release
+	}
+}
+
+func TestEnqueue_HidesUnverifiedFile(t *testing.T) {
+	root := t.TempDir()
+	body := []byte("firmware awaiting verification")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) }))
+	defer server.Close()
+	gate := &verificationGate{entered: make(chan struct{}), release: make(chan struct{})}
+	var release stdsync.Once
+	unblock := func() { release.Do(func() { close(gate.release) }) }
+	defer unblock()
+	q := NewQueue(config.Network{ParallelDownloads: 1}, root, gate, activity.NewSink(NoopEmitter{}))
+	req := Request{TitleID: "firmware", Mode: "ps3", Region: "us", Kind: KindFirmware,
+		Update: psn.Update{Version: "4.93", URL: server.URL + "/PS3UPDAT.PUP", Size: int64(len(body))}}
+	dest, err := q.destinationPath(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := q.Enqueue(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-gate.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("verification did not start")
+	}
+	if _, err := os.Stat(dest); !os.IsNotExist(err) {
+		t.Errorf("unverified destination is visible: %v", err)
+	}
+	if got, err := os.ReadFile(dest + ".part"); err != nil || string(got) != string(body) {
+		t.Errorf("verification input is not staged: %q, %v", got, err)
+	}
+	unblock()
+	if state := waitForTerminal(t, q, id, 5*time.Second); state != StateDone {
+		t.Fatalf("state = %s", state)
+	}
+}
+
+func TestEnqueue_CancelDuringVerificationDoesNotPublish(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("firmware"))
+	}))
+	defer server.Close()
+	gate := &verificationGate{entered: make(chan struct{}), release: make(chan struct{})}
+	var release stdsync.Once
+	unblock := func() { release.Do(func() { close(gate.release) }) }
+	defer unblock()
+	q := NewQueue(config.Network{ParallelDownloads: 1}, t.TempDir(), gate, activity.NewSink(NoopEmitter{}))
+	req := Request{TitleID: "firmware", Mode: "ps3", Region: "us", Kind: KindFirmware,
+		Update: psn.Update{Version: "4.93", URL: server.URL + "/PS3UPDAT.PUP"}}
+	dest, err := q.destinationPath(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := q.Enqueue(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-gate.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("verification did not start")
+	}
+	if err := q.Cancel(id); err != nil {
+		t.Fatal(err)
+	}
+	unblock()
+	if state := waitForTerminal(t, q, id, 5*time.Second); state != StateCanceled {
+		t.Fatalf("state = %s", state)
+	}
+	for _, path := range []string{dest, dest + ".part"} {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("canceled file remains at %s: %v", path, err)
+		}
+	}
+}
+
+func TestEnqueue_VerifiedReplacement(t *testing.T) {
+	body := []byte("verified replacement")
+	sum := sha1.Sum(body)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) }))
+	defer server.Close()
+	q := NewQueue(config.Network{ParallelDownloads: 1}, t.TempDir(), NoopEmitter{}, activity.NewSink(NoopEmitter{}))
+	req := Request{TitleID: "firmware", Mode: "ps3", Region: "us", Kind: KindFirmware,
+		Update: psn.Update{Version: "4.93", URL: server.URL + "/PS3UPDAT.PUP", SHA1Sum: hex.EncodeToString(sum[:])}}
+	dest, err := q.destinationPath(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dest, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	id, err := q.Enqueue(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state := waitForTerminal(t, q, id, 5*time.Second); state != StateDone {
+		t.Fatalf("state = %s", state)
+	}
+	got, err := os.ReadFile(dest)
+	if err != nil || string(got) != string(body) {
+		t.Fatalf("replacement = %q, %v", got, err)
+	}
+}

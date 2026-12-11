@@ -16,7 +16,7 @@ go build ./...
 go vet ./...
 go test ./...
 wails3 generate bindings -clean=true -ts
-cd frontend && pnpm run build && pnpm run check
+cd frontend && pnpm run build && pnpm run check && pnpm run test
 cd .. && wails3 build
 ```
 
@@ -52,7 +52,10 @@ module root to regenerate the TS models/bindings, then rebuild.
 
 ## Load-bearing invariants (breaking these is a regression)
 
-1. **No download ever auto-installs.** Installing is always a separate explicit
+1. **Only verified downloads enter the Library.** Keep bytes in the ignored
+   `.part` file through verification, then rename into place. Failed downloads,
+   cancellations and retries must preserve any existing completed file.
+   **No download ever auto-installs.** Installing is always a separate explicit
    user click (`App.InstallLibraryPKGsPS3`) and only considers PKGs in PSNWDL's
    own Library. Do not re-add arbitrary-folder installation, an auto-install
    flag to `jobs.Request`/`Job`, or a post-verify install block in `queue.run`.

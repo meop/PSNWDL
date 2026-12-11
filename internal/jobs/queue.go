@@ -230,19 +230,12 @@ func isActiveJobState(state JobState) bool {
 func (q *Queue) Cancel(id string) error {
 	q.mu.Lock()
 	cancel, ok := q.cancels[id]
-	j := q.jobs[id]
 	delete(q.pauses, id)
 	q.mu.Unlock()
 	if !ok {
 		return fmt.Errorf("no active job %s", id)
 	}
 	cancel()
-	if j != nil {
-		go func(path string) {
-			time.Sleep(100 * time.Millisecond)
-			_ = os.Remove(path + ".part")
-		}(j.DestPath)
-	}
 	return nil
 }
 
@@ -339,6 +332,7 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 	defer func() {
 		cancel()
 		q.mu.Lock()
+		delete(q.pauses, j.ID)
 		delete(q.cancels, j.ID)
 		q.mu.Unlock()
 	}()
@@ -361,7 +355,6 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		q.mu.Unlock()
 
 		if attempt > 1 {
-			_ = os.Remove(j.DestPath)
 			_ = os.Remove(j.DestPath + ".part")
 			q.activity.WarnWithJob("jobs", fmt.Sprintf("Retrying %s v%s (%d/%d)", j.TitleID, j.Update.Version, attempt, maxAttempts), j.ID)
 		} else {
@@ -399,6 +392,7 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		select {
 		case q.verifySem <- struct{}{}:
 		case <-ctx.Done():
+			_ = os.Remove(j.DestPath + ".part")
 			q.setState(j, StateCanceled, "")
 			return
 		}
@@ -407,7 +401,13 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		verr := q.verify(j)
 		<-q.verifySem
 
+		if ctx.Err() != nil {
+			_ = os.Remove(j.DestPath + ".part")
+			q.setState(j, StateCanceled, "")
+			return
+		}
 		if verr != nil {
+			_ = os.Remove(j.DestPath + ".part")
 			lastErr = fmt.Errorf("verify failed: %w", verr)
 			q.activity.ErrorWithJob("jobs", fmt.Sprintf("Verify failed: %v", verr), j.ID)
 			if attempt < maxAttempts {
@@ -416,6 +416,13 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 			break
 		}
 
+		// Publish only verified bytes. A failed download or retry leaves an
+		// existing Library file intact and never exposes incomplete content.
+		if err := os.Rename(j.DestPath+".part", j.DestPath); err != nil {
+			_ = os.Remove(j.DestPath + ".part")
+			lastErr = fmt.Errorf("finalize verified download: %w", err)
+			break
+		}
 		q.activity.InfoWithJob("jobs", "Verify OK", j.ID)
 		lastErr = nil
 		break
@@ -433,18 +440,19 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 }
 
 func (q *Queue) verify(j *Job) error {
-	if err := verifySize(j.DestPath, j.Update.Size); err != nil {
+	path := j.DestPath + ".part"
+	if err := verifySize(path, j.Update.Size); err != nil {
 		return err
 	}
 
 	switch j.Kind {
 	case KindFirmware:
-		return verifyFull(j.DestPath, j.Update.SHA1Sum)
+		return verifyFull(path, j.Update.SHA1Sum)
 	default:
 		if j.Mode == "ps4" || j.Mode == "ps5" {
-			return verifyFull(j.DestPath, j.Update.SHA1Sum)
+			return verifyFull(path, j.Update.SHA1Sum)
 		}
-		return verifyPS3(j.DestPath, j.Update.SHA1Sum)
+		return verifyPS3(path, j.Update.SHA1Sum)
 	}
 }
 
@@ -503,9 +511,6 @@ func (q *Queue) download(ctx context.Context, j *Job) error {
 		return fmt.Errorf("close temp: %w", err)
 	}
 	closed = true
-	if err := os.Rename(tmpPath, j.DestPath); err != nil {
-		return fmt.Errorf("finalize: %w", err)
-	}
 	return nil
 }
 

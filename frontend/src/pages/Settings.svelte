@@ -11,6 +11,7 @@
   import { Events } from '@wailsio/runtime'
   import * as config from '../../bindings/PSNWDL/internal/config'
   import { MODES } from '../app/types'
+  import { settingsWriter } from '../app/settingsWriter'
   import { theme } from '../app/theme.svelte'
   import Loading from '../components/Loading.svelte'
   import { libraryState as emulatorState } from '../app/libraryStore.svelte'
@@ -33,10 +34,14 @@
     if (!cfg) return
     const key = `${mode}-${field}`
     const value = platformInputs[mode][field].trim()
-    platformErrors[key] = value ? await validatePath('storage', value) : ''
-    if (platformErrors[key]) return
-    const paths = new config.PlatformStorage({ ...cfg.storage.platforms?.[mode], [field]: value })
-    platformErrors[key] = await applyConfig(new config.Config({ ...cfg, storage: { ...cfg.storage, platforms: { ...cfg.storage.platforms, [mode]: paths } } }))
+    const error = value ? await validatePath('storage', value) : ''
+    if (platformInputs[mode][field].trim() !== value) return
+    platformErrors[key] = error
+    if (error) return
+    platformErrors[key] = await applyConfig((current) => {
+      const paths = new config.PlatformStorage({ ...current.storage.platforms?.[mode], [field]: value })
+      return new config.Config({ ...current, storage: { ...current.storage, platforms: { ...current.storage.platforms, [mode]: paths } } })
+    })
   }
 
   async function browsePlatform(mode: string, field: 'title_updates_dir' | 'firmware_dir') {
@@ -111,26 +116,33 @@
     if (hdd0Input) hdd0Error = await validatePath('hdd0_game', hdd0Input)
   }
 
-  // applyConfig saves next and returns '' on success, or the error message.
-  async function applyConfig(next: config.Config): Promise<string> {
+  const writeSettings = settingsWriter(
+    () => cfg!,
+    SaveConfig,
+    (next) => {
+      cfg = next
+      emulatorState.cfg = next
+      emulatorState.gamesYMLInput = next.rpcs3.games_yml
+      emulatorState.hdd0Input = next.rpcs3.hdd0_game
+    },
+  )
+
+  // Serialize patches so quick edits cannot overwrite a preceding save.
+  async function applyConfig(update: (current: config.Config) => config.Config): Promise<string> {
     try {
-      await SaveConfig(next)
+      await writeSettings(update)
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
       saveError = `Settings not saved: ${message}`
       return message
     }
     saveError = ''
-    cfg = next
-    emulatorState.cfg = next
-    emulatorState.gamesYMLInput = next.rpcs3.games_yml
-    emulatorState.hdd0Input = next.rpcs3.hdd0_game
     return ''
   }
 
   async function setUI<K extends keyof config.UI>(field: K, value: config.UI[K]) {
     if (!cfg) return
-    if (await applyConfig(new config.Config({ ...cfg, ui: { ...cfg.ui, [field]: value } }))) return
+    if (await applyConfig((current) => new config.Config({ ...current, ui: { ...current.ui, [field]: value } }))) return
 
     if (field === 'theme') {
       theme.set(value as any)
@@ -140,7 +152,7 @@
   async function setNetwork<K extends keyof config.Network>(field: K, value: config.Network[K]) {
     if (!cfg) return
     await applyConfig(
-      new config.Config({ ...cfg, network: { ...cfg.network, [field]: value } })
+      (current) => new config.Config({ ...current, network: { ...current.network, [field]: value } })
     )
   }
 
@@ -160,13 +172,13 @@
 
   async function commitGamesYML() {
     if (!cfg || gamesYMLInput === cfg.rpcs3.games_yml) return
-    gamesYMLError = await validatePath('games_yml', gamesYMLInput)
-    if (gamesYMLError) return
+    const value = gamesYMLInput
+    const error = value ? await validatePath('games_yml', value) : ''
+    if (gamesYMLInput !== value) return
+    gamesYMLError = error
+    if (error) return
     gamesYMLError = await applyConfig(
-      new config.Config({
-        ...cfg,
-        rpcs3: { ...cfg.rpcs3, games_yml: gamesYMLInput },
-      })
+      (current) => new config.Config({ ...current, rpcs3: { ...current.rpcs3, games_yml: value } })
     )
   }
 
@@ -180,13 +192,13 @@
 
   async function commitHDD0Game() {
     if (!cfg || hdd0Input === cfg.rpcs3.hdd0_game) return
-    hdd0Error = await validatePath('hdd0_game', hdd0Input)
-    if (hdd0Error) return
+    const value = hdd0Input
+    const error = value ? await validatePath('hdd0_game', value) : ''
+    if (hdd0Input !== value) return
+    hdd0Error = error
+    if (error) return
     hdd0Error = await applyConfig(
-      new config.Config({
-        ...cfg,
-        rpcs3: { ...cfg.rpcs3, hdd0_game: hdd0Input },
-      })
+      (current) => new config.Config({ ...current, rpcs3: { ...current.rpcs3, hdd0_game: value } })
     )
   }
 

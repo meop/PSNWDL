@@ -1,8 +1,10 @@
 package downloads
 
 import (
+	"PSNWDL/internal/config"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -103,5 +105,27 @@ func TestScanOrdersPS5FirmwareByAllNumericComponents(t *testing.T) {
 	}
 	if len(titles) != 1 || titles[0].LatestVersion != "26.05-14.10.00" || titles[0].Files[1].Version != "26.05-14.01.00" {
 		t.Fatalf("incorrect firmware order: %+v", titles)
+	}
+}
+
+func TestDeleteStorage_RejectsRootAliasBeforeDeletingBatch(t *testing.T) {
+	if os.PathSeparator != '\\' {
+		t.Skip("Windows case-insensitive path alias")
+	}
+	storage := config.Storage{LibraryDir: t.TempDir()}
+	root := storage.TitleRoot("ps3")
+	file := filepath.Join(root, "Game [BCUS98114]", "[TU-01.00]", "update.pkg")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	alias := strings.ToUpper(root)
+	if err := DeleteStorage(storage, []string{file, alias}); err == nil {
+		t.Fatal("accepted storage root alias")
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Fatalf("batch partially deleted before validation: %v", err)
 	}
 }

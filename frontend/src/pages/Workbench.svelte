@@ -84,10 +84,10 @@
   let titleState = $derived(searchState[mode])
   let normalizedID = $derived(titleState.titleID.trim().toUpperCase())
   let canSearch = $derived(/^[A-Z]{4}\d{5}$/.test(normalizedID) && !titleState.loading && mode !== 'ps5')
-  let canSourceSearch = $derived(source === 'firmware' ? $fetching !== mode : canSearch)
+  let canSourceSearch = $derived(source === 'firmware' ? !$fetching[mode] : canSearch)
   let cachedFirmware = $derived($cache[mode] ?? null)
   let downloadColumnLabels = $derived(['Kind', 'Version', source === 'firmware' ? 'Region' : 'Title ID', 'Size', 'Action'])
-  let firmwareLoading = $derived($fetching === mode && !cachedFirmware?.list)
+  let firmwareLoading = $derived($fetching[mode] && !cachedFirmware?.list)
   let sourceError = $derived((source === 'title' ? titleState.error : null) || downloadError)
   let emulatorSyncActive = $derived(emulatorSyncJobIDs.length > 0)
   let selectedLibraryCount = $derived(libraryState.selected.length)
@@ -131,6 +131,7 @@
     const offs = [
       Events.On('downloads:updated', ({ data: next }) => {
         libraryState.titles = Array.isArray(next) ? next : []
+        libraryState.error = null
         libraryState.loading = false
         pruneLibrarySelection()
         refreshCachedEmulatorRows()
@@ -243,38 +244,45 @@
 
   async function searchTitle() {
     if (!canSearch) return
-      titleState.loading = true
-      titleState.error = null
-      titleState.result = null
-      downloadError = null
+    // Keep this request attached to its originating platform across awaits.
+    const requestMode = mode
+    const state = searchState[requestMode]
+    const titleID = normalizedID
+    state.loading = true
+    state.error = null
+    state.result = null
+    downloadError = null
     try {
-      switch (mode) {
+      switch (requestMode) {
         case 'ps3':
-          titleState.result = await SearchPS3(normalizedID, includeDRMFree)
+          state.result = await SearchPS3(titleID, includeDRMFree)
           break
         case 'ps4':
-          titleState.result = await SearchPS4(normalizedID)
+          state.result = await SearchPS4(titleID)
           break
         case 'ps_vita':
-          titleState.result = await SearchVita(normalizedID)
+          state.result = await SearchVita(titleID)
           break
         case 'ps5':
-          titleState.error = 'Searching for PS5 title updates is not supported.'
+          state.error = 'Searching for PS5 title updates is not supported.'
           break
       }
     } catch (e) {
-      titleState.error = e instanceof Error ? e.message : String(e)
+      state.error = e instanceof Error ? e.message : String(e)
     } finally {
-      titleState.loading = false
+      state.loading = false
     }
   }
 
   async function refreshFirmware(force = false) {
+    const requestMode = mode
     downloadError = null
     try {
-      await ensureFirmware(mode, force)
+      await ensureFirmware(requestMode, force)
     } catch (e) {
-      downloadError = e instanceof Error ? e.message : String(e)
+      if (mode === requestMode && source === 'firmware') {
+        downloadError = e instanceof Error ? e.message : String(e)
+      }
     }
   }
 
@@ -352,6 +360,10 @@
   async function refreshEmulator(supersede = false) {
     if (emulatorRefreshing && !supersede) return
     if (isMissingGamesConfig()) {
+      // Discard results from a load started before the path was cleared.
+      ++emulatorRefreshGeneration
+      emulatorRefreshing = false
+      emulatorState.loading = false
       emulatorState.rows = []
       emulatorState.loadError = null
       return
@@ -561,7 +573,12 @@
       (job) =>
         ACTIVE_JOB_STATES.has(String(job.state)) &&
         job.mode === mode &&
-        job.update?.url === row.url
+        job.title_id === row.titleId &&
+        job.update?.version === row.version &&
+        job.update?.url === row.url &&
+        (row.kind === 'Firmware'
+          ? job.region === row.region && (job.firmware_type || 'Firmware').toLowerCase() === (row.type || 'Firmware').toLowerCase()
+          : (job.kind === 'title_update_drm_free') === (row.kind === 'DRM-free'))
     )
   }
 

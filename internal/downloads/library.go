@@ -186,7 +186,8 @@ func DeleteStorage(storage config.Storage, targets []string) error {
 		}
 		matched := ""
 		for _, root := range storage.Roots() {
-			if config.Within(root, target) && filepath.Clean(root) != filepath.Clean(target) {
+			rel, err := filepath.Rel(root, target)
+			if err == nil && rel != "." && config.Within(root, target) {
 				matched = root
 				break
 			}
