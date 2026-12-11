@@ -4,6 +4,7 @@ import (
 	"PSNWDL/internal/config"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -127,5 +128,57 @@ func TestDeleteStorage_RejectsRootAliasBeforeDeletingBatch(t *testing.T) {
 	}
 	if _, err := os.Stat(file); err != nil {
 		t.Fatalf("batch partially deleted before validation: %v", err)
+	}
+}
+
+func TestDeleteStorageCaseAliasKeepsRoot(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows case-insensitive paths")
+	}
+	storage := config.Storage{LibraryDir: t.TempDir()}
+	root := storage.TitleRoot("ps3")
+	file := filepath.Join(root, "Game [BCUS98114]", "[TU-01.00]", "update.pkg")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("delete"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := DeleteStorage(storage, []string{strings.ToUpper(file)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Fatalf("pruning removed storage root: %v", err)
+	}
+}
+
+func TestDeleteStorageDarwinAliasesProtectRoot(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("macOS system aliases")
+	}
+	storage := config.Storage{LibraryDir: t.TempDir()}
+	root, err := config.CanonicalPath(storage.TitleRoot("ps3"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(root, "Game [BCUS98114]", "[TU-01.00]", "update.pkg")
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("delete"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	alias := strings.TrimPrefix(root, "/private")
+	if err := DeleteStorage(storage, []string{file, alias}); err == nil {
+		t.Fatal("accepted root alias")
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Fatalf("batch deleted before validation: %v", err)
+	}
+	if err := DeleteStorage(storage, []string{strings.TrimPrefix(file, "/private")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(root); err != nil {
+		t.Fatalf("pruning removed storage root: %v", err)
 	}
 }

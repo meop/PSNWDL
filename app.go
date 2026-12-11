@@ -642,8 +642,7 @@ func partitionSyncTargets(targets []string, activeJobs []jobs.Job) (removable, b
 	for _, target := range targets {
 		isBlocked := false
 		for _, activePath := range protected {
-			rel, err := filepath.Rel(target, activePath)
-			if err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel) {
+			if config.Within(target, activePath) {
 				isBlocked = true
 				break
 			}

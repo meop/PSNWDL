@@ -186,8 +186,7 @@ func DeleteStorage(storage config.Storage, targets []string) error {
 		}
 		matched := ""
 		for _, root := range storage.Roots() {
-			rel, err := filepath.Rel(root, target)
-			if err == nil && rel != "." && config.Within(root, target) {
+			if config.Within(root, target) && !config.Within(target, root) {
 				matched = root
 				break
 			}
@@ -238,7 +237,7 @@ func Delete(root string, targets []string) error {
 			return err
 		}
 	}
-	root, err := filepath.Abs(root)
+	root, err := config.CanonicalPath(root)
 	if err != nil {
 		return err
 	}
@@ -247,7 +246,7 @@ func Delete(root string, targets []string) error {
 		if target == "" {
 			continue
 		}
-		absTarget, err := filepath.Abs(target)
+		absTarget, err := config.CanonicalPath(target)
 		if err != nil {
 			return err
 		}
@@ -267,7 +266,7 @@ func Delete(root string, targets []string) error {
 }
 
 func pruneEmptyParents(dir, root string) {
-	for dir != root {
+	for config.Within(root, dir) && !config.Within(dir, root) {
 		if err := os.Remove(dir); err != nil {
 			return
 		}

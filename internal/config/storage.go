@@ -102,11 +102,11 @@ func (s Storage) Validate() error {
 }
 
 func Within(root, target string) bool {
-	a, err := filepath.Abs(root)
+	a, err := CanonicalPath(root)
 	if err != nil {
 		return false
 	}
-	b, err := filepath.Abs(target)
+	b, err := CanonicalPath(target)
 	if err != nil {
 		return false
 	}
