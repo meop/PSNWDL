@@ -126,6 +126,13 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     both architectures using native hosted runners. Keep signed-tag/changelog/release publishing aligned with the
     WinEnvEdit workflow and preserve prerelease detection from the `VERSION` suffix.
 
+17. **Linux release compatibility targets Debian and Rocky Linux's latest stable major releases.** Build the glibc
+    binaries on Ubuntu 24.04 (glibc 2.39), currently covering Debian 13 and Rocky Linux 10. Keep GTK4/WebKitGTK 6.0
+    dynamically linked and the stable Wails cgo backend enabled on Linux/macOS; Windows builds disable cgo. Before
+    raising the release baseline, run `scripts/Test-LinuxCompatibility.sh` against both target distros and check their
+    GUI library versions. The script checks dependency/symbol resolution, not GUI behavior. General validation can use
+    the latest runner; retain release-baseline coverage and the separate AppImage startup smoke test.
+
 ---
 
 ## Conventions

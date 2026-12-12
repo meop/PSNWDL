@@ -62,7 +62,9 @@ jobs:
 
   validate:
     name: Validate
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -138,6 +140,8 @@ jobs:
   test:
     name: Test ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
+    env:
+      CGO_ENABLED: ${{ matrix.os == 'windows' && '0' || '1' }}
     strategy:
       fail-fast: false
       matrix:
@@ -152,10 +156,10 @@ jobs:
             runner: ubuntu-24.04-arm
             os: linux
           - name: macOS Intel
-            runner: macos-15-intel
+            runner: macos-26-intel
             os: darwin
           - name: macOS Apple Silicon
-            runner: macos-15
+            runner: macos-latest
             os: darwin
     steps:
       - name: Checkout
@@ -194,6 +198,8 @@ jobs:
     needs: [version, validate, test]
     if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/master' && needs.version.outputs.changed == 'true')
     runs-on: ${{ matrix.runner }}
+    env:
+      CGO_ENABLED: ${{ matrix.os == 'windows' && '0' || '1' }}
     strategy:
       fail-fast: false
       matrix:
@@ -219,12 +225,12 @@ jobs:
             arch: arm64
             release_arch: aarch64
           - name: macOS Intel
-            runner: macos-15-intel
+            runner: macos-26-intel
             os: darwin
             arch: amd64
             release_arch: x86_64
           - name: macOS Apple Silicon
-            runner: macos-15
+            runner: macos-latest
             os: darwin
             arch: arm64
             release_arch: arm64
@@ -339,6 +345,9 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent \
             bin/PSNWDL.app \
             "staging/psnwdl-$version-macos-${{ matrix.release_arch }}.zip"
+      - name: Verify Linux runtime compatibility
+        if: matrix.os == 'linux'
+        run: bash ./scripts/Test-LinuxCompatibility.sh ./bin/PSNWDL
       - name: Verify Linux AppImage contents and launch
         if: matrix.os == 'linux'
         shell: bash

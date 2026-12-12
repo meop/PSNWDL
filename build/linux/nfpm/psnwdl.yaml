@@ -1,7 +1,7 @@
 name: "psnwdl"
 arch: ${GOARCH}
 platform: "linux"
-version: "1.1.0"
+version: "1.1.1"
 section: "utils"
 priority: "optional"
 maintainer: "Marshall Porter <meoporter@gmail.com>"
@@ -30,7 +30,7 @@ depends:
   - libwebkitgtk-6.0-4
 
 overrides:
-  # Fedora and distributions that provide WebKitGTK 6.0.
+  # Fedora and Rocky Linux 10 with EPEL/CRB enabled.
   rpm:
     depends:
       - gtk4

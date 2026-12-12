@@ -145,7 +145,7 @@ application installer, but still needs these runtime libraries:
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Windows  | Microsoft Edge WebView2 Runtime. The NSIS installer downloads it if missing; Chocolatey declares it as a dependency. ZIP/Scoop users must have it installed. |
 | macOS    | The operating system's built-in WebKit; no separate webview installation.                                                                                    |
-| Linux    | GTK4 and WebKitGTK 6.0, plus a compatible glibc system. The general Linux binary is built on Ubuntu 24.04; Alpine uses a separate musl-native APK.           |
+| Linux    | GTK4 and WebKitGTK 6.0, with glibc 2.39 or newer. Supported baselines are Debian 13 and Rocky Linux 10 (with EPEL). Alpine uses a separate musl-native APK.  |
 
 For the Linux archive or AppImage on Ubuntu 24.04 / Debian 13:
 
@@ -153,6 +153,14 @@ For the Linux archive or AppImage on Ubuntu 24.04 / Debian 13:
 sudo apt install libgtk-4-1 libwebkitgtk-6.0-4
 chmod +x psnwdl-<version>-linux-x86_64.AppImage
 ./psnwdl-<version>-linux-x86_64.AppImage
+```
+
+On Rocky Linux 10, enable EPEL and CRB before installing the runtime packages:
+
+```sh
+sudo dnf install epel-release dnf-plugins-core
+sudo dnf config-manager --set-enabled crb
+sudo dnf install gtk4 webkitgtk6.0
 ```
 
 AppImage does not install missing dependencies or sandbox the app. On systems without usable FUSE support, run it with
@@ -220,6 +228,31 @@ The direct Arch package can be downloaded and installed with `pacman -U`. The se
 contains `PKGBUILD` and `.SRCINFO` for the prebuilt `psnwdl-bin` package. Once that recipe is published to the AUR,
 `yay` or another AUR helper fetches the matching GitHub release binary and builds the Pacman package locally. Both
 approaches depend on Arch's `gtk4` and `webkitgtk-6.0` packages.
+
+### Build compatibility
+
+Linux releases target the latest stable major releases of Debian and Rocky Linux, currently Debian 13 and Rocky
+Linux 10. Release builds stay on Ubuntu 24.04: its glibc 2.39 is no newer than Debian 13's 2.41 or Rocky Linux 10's
+2.39. General validation uses the latest Ubuntu runner; the Linux ARM64 test keeps the release baseline covered. Raise
+the release build image only after checking both target distros' glibc and GUI library versions.
+
+The desktop app uses Wails' default cgo backend on Linux and macOS. Its system GTK/WebKit libraries and macOS frameworks
+remain dynamically linked; a fully static desktop binary is not supported. Windows builds disable cgo and use the system
+WebView2 runtime. Go code and frontend assets are included in the executable. The Alpine package is built separately
+against musl and still requires Alpine's GTK/WebKit packages.
+
+CI checks both Linux release architectures against Debian 13 and Rocky Linux 10 containers, including EPEL on Rocky, for
+missing shared libraries and unresolved symbols. It also checks that the binary's directly required glibc symbols do not
+exceed 2.39. This checks runtime dependencies; the separate AppImage smoke test exercises GUI startup on the Ubuntu
+release runner. To repeat the dependency check locally with Docker or Podman:
+
+```sh
+bash scripts/Test-LinuxCompatibility.sh bin/PSNWDL
+CONTAINER_ENGINE=podman bash scripts/Test-LinuxCompatibility.sh bin/PSNWDL
+```
+
+Windows uses the latest hosted runner; macOS Apple Silicon uses macos-latest, and Intel uses macos-26-intel because
+there is no equivalent standard floating Intel label. The existing macOS deployment target remains 12.0.
 
 ### Versioning and release builds
 
