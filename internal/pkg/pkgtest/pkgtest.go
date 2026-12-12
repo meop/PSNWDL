@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	hdrSize              = 132
+	hdrSize              = 128
 	itemRecordSize       = 0x20
 	pkgMagic             = "\x7fPKG"
 	pkgTypePS3           = 0x0001

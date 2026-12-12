@@ -16,7 +16,7 @@ const (
 	pkgReleaseTypeRetail = 0x8000
 )
 
-const hdrSize = 132
+const hdrSize = 128
 
 // header holds the parsed fields of a PS3 PKG header.
 type header struct {
