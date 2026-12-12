@@ -100,9 +100,11 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     and `updates/firmware`. Settings has separate title_updates_dir and firmware_dir overrides for ps3/ps4/ps5/ps_vita
     under storage.platforms. Title packages use `Title [ID]/[TU-version]/original.pkg`; firmware uses
     `region/[FW-version]/original.PUP`. Reuse an unambiguous existing title folder by bracketed ID, including game-libs'
-    dump-derived name. Every download, scan, delete, watch, reconcile and install must use effective roots. No
-    auto-migration or automatic installation. Reject overlapping roots, linked/reparse paths and base-game data in
-    outputs. Test the shared JSON layout vectors and preserve all same-version packages identified by filename/URL.
+    dump-derived name. Archive naming is fixed; templates belong only to game-libs' imported source games. Preserve
+    publisher leaf names. Read both TITLE/title metadata for human labels; missing names use one [ID] token. Every
+    download, scan, delete, watch, reconcile and install must use effective roots. No auto-migration or automatic
+    installation. Reject overlapping roots, linked/reparse paths and base-game data in outputs. Test the shared JSON
+    layout vectors and preserve all same-version packages identified by filename/URL.
 
 12. **Download results keep Library matches visible but disabled.** Matching is local and reactive against the
     downloaded-library store: completion makes the matching row non-interactive and deletion enables it again when that

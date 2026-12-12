@@ -97,13 +97,14 @@ type ps4PatchTag struct {
 }
 
 type ps4Package struct {
-	Version       string `xml:"version,attr"`
-	Size          int64  `xml:"size,attr"`
-	SHA1Sum       string `xml:"sha1sum,attr"`
-	URL           string `xml:"url,attr"`
-	ManifestURL   string `xml:"manifest_url,attr"`
-	SystemVersion string `xml:"ps4_system_ver,attr"`
-	ContentID     string `xml:"content_id,attr"`
+	ParamSFO      paramSFO `xml:"paramsfo"`
+	Version       string   `xml:"version,attr"`
+	Size          int64    `xml:"size,attr"`
+	SHA1Sum       string   `xml:"sha1sum,attr"`
+	URL           string   `xml:"url,attr"`
+	ManifestURL   string   `xml:"manifest_url,attr"`
+	SystemVersion string   `xml:"ps4_system_ver,attr"`
+	ContentID     string   `xml:"content_id,attr"`
 }
 
 func parsePS4VerXML(body []byte, expectedTID string) (*Title, error) {
@@ -138,6 +139,9 @@ func parsePS4VerXML(body []byte, expectedTID string) (*Title, error) {
 			URL:           u,
 			SystemVersion: p.SystemVersion,
 		})
+		if t.Name == "" {
+			t.Name = p.ParamSFO.name()
+		}
 	}
 
 	return t, nil

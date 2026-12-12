@@ -77,7 +77,7 @@ func TitleDir(root, titleID, name string) (string, error) {
 		return found, nil
 	}
 	name = CleanName(name)
-	if name == "" {
+	if name == "" || name == titleID || name == "["+titleID+"]" {
 		name = "[" + titleID + "]"
 	} else {
 		name += " [" + titleID + "]"

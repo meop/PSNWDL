@@ -182,3 +182,18 @@ func TestDeleteStorageDarwinAliasesProtectRoot(t *testing.T) {
 		t.Fatalf("pruning removed storage root: %v", err)
 	}
 }
+
+func TestLibraryNamesRetainRevisionTagsWithoutRepeatingTheTitleID(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "Game [BCUS98114] [REV-02.00] [APP-01.00]")
+	if err := os.MkdirAll(filepath.Join(dir, "[TU-01.05]"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "[TU-01.05]", "original.pkg"), []byte("pkg"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	title, err := scanTitle("ps3", dir, "BCUS98114")
+	if err != nil || title.Name != "Game [REV-02.00] [APP-01.00]" || title.TitleID != "BCUS98114" {
+		t.Fatalf("title = %+v, error = %v", title, err)
+	}
+}

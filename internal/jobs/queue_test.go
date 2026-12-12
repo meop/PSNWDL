@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	stdsync "sync"
 	"testing"
 	"time"
@@ -622,5 +623,32 @@ func TestEnqueue_VerifiedReplacement(t *testing.T) {
 	got, err := os.ReadFile(dest)
 	if err != nil || string(got) != string(body) {
 		t.Fatalf("replacement = %q, %v", got, err)
+	}
+}
+
+func TestSonyArchiveDestinationsUseConfiguredRootsAndHumanNames(t *testing.T) {
+	for _, test := range []struct{ mode, id, name, version, leaf, folder string }{
+		{"ps3", "BCUS98114", "Game", "01.05", "original.pkg", "[TU-01.05]"},
+		{"ps_vita", "PCSE00011", "Silent Hill: Book of Memories", "01.10", "server-name.pkg", "[TU-01.10]"},
+		{"ps4", "CUSA00900", "Bloodborne", "01.12 part 2", "server-piece.pkg", "[TU-01.12]/[PART-2]"},
+	} {
+		t.Run(test.mode, func(t *testing.T) {
+			base := t.TempDir()
+			storage := config.Storage{LibraryDir: filepath.Join(base, "defaults"), Platforms: map[string]config.PlatformStorage{
+				test.mode: {TitleUpdatesDir: filepath.Join(base, "@updates"), FirmwareDir: filepath.Join(base, "@blobs")},
+			}}
+			q := NewQueue(config.Network{}, storage.LibraryDir, NoopEmitter{}, activity.NewSink(nil))
+			q.SetStorage(storage)
+			got, err := q.destinationPath(Request{Mode: test.mode, TitleID: test.id, TitleName: test.name,
+				Update: psn.Update{Version: test.version, URL: "https://sony.test/" + test.leaf}})
+			wantName := strings.ReplaceAll(test.name, ":", "-") + " [" + test.id + "]"
+			want := filepath.Join(storage.TitleRoot(test.mode), wantName, filepath.FromSlash(test.folder), test.leaf)
+			if err != nil || got != want {
+				t.Fatalf("path = %q, %v; want %q", got, err, want)
+			}
+			if _, err := os.Stat(storage.TitleRoot(test.mode)); !os.IsNotExist(err) {
+				t.Fatalf("planning created a folder: %v", err)
+			}
+		})
 	}
 }

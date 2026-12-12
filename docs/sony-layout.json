@@ -13,5 +13,57 @@
     "version": "02.00",
     "url": "https://example.invalid/Patch%20A.pkg",
     "relative": "[TU-02.00]/Patch A.pkg"
+  },
+  {
+    "mode": "ps_vita",
+    "version": "01.10",
+    "url": "https://example.invalid/UP9000-PCSE00011_00-A0110.pkg",
+    "relative": "[TU-01.10]/UP9000-PCSE00011_00-A0110.pkg"
+  },
+  {
+    "mode": "ps4",
+    "version": "01.12 part 2",
+    "url": "https://example.invalid/original-part.pkg",
+    "relative": "[TU-01.12]/[PART-2]/original-part.pkg"
+  },
+  {
+    "mode": "ps3",
+    "drm_free": true,
+    "version": "01.05",
+    "url": "https://example.invalid/alternate.pkg",
+    "relative": "[TU-01.05]/drm-free/alternate.pkg"
+  },
+  {
+    "mode": "ps3",
+    "kind": "firmware",
+    "region": "us",
+    "version": "4.93",
+    "url": "https://example.invalid/2026_0318_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/PS3UPDAT.PUP",
+    "relative": "us/[FW-4.93]/PS3UPDAT.PUP"
+  },
+  {
+    "mode": "ps_vita",
+    "kind": "firmware",
+    "region": "us",
+    "version": "3.74",
+    "url": "https://example.invalid/PSP2UPDAT.PUP",
+    "relative": "us/[FW-3.74]/PSP2UPDAT.PUP"
+  },
+  {
+    "mode": "ps4",
+    "kind": "firmware",
+    "region": "us",
+    "version": "13.52",
+    "variant": "recovery",
+    "url": "https://example.invalid/PS4UPDATE.PUP",
+    "relative": "us/[FW-13.52]/[TYPE-recovery]/PS4UPDATE.PUP"
+  },
+  {
+    "mode": "ps5",
+    "kind": "firmware",
+    "region": "us",
+    "version": "26.04-13.40.00",
+    "url": "https://example.invalid/PS5UPDATE.PUP",
+    "relative": "us/[FW-26.04-13.40.00]/PS5UPDATE.PUP"
   }
 ]

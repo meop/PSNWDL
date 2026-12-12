@@ -12,12 +12,22 @@ func TestSharedSonyLayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var cases []struct{ Version, URL, Relative string }
+	var cases []struct {
+		Mode, Kind, Region, Version, URL, Relative, Variant string
+		DRMFree                                             bool `json:"drm_free"`
+	}
 	if err := json.Unmarshal(data, &cases); err != nil {
 		t.Fatal(err)
 	}
 	for _, test := range cases {
-		got, err := PackageRelative(test.Version, test.URL, false)
+		var got string
+		var err error
+		if test.Kind == "firmware" {
+			got, err = FirmwareRelative(test.Version, test.URL, test.Variant)
+			got = filepath.Join(test.Region, got)
+		} else {
+			got, err = PackageRelative(test.Version, test.URL, test.DRMFree)
+		}
 		if err != nil || filepath.ToSlash(got) != test.Relative {
 			t.Fatalf("%s: %s, %v", test.URL, got, err)
 		}
@@ -70,5 +80,15 @@ func TestPS4ManifestPiecesKeepOriginalNamesAndSeparateParts(t *testing.T) {
 	}
 	if FileVersion(got) != "01.12 part 2" {
 		t.Fatalf("part metadata lost: %s", FileVersion(got))
+	}
+}
+
+func TestUnknownTitleNamesDoNotDuplicateTheID(t *testing.T) {
+	for _, name := range []string{"", "BCUS98114", "[BCUS98114]", "  BCUS98114  "} {
+		root := t.TempDir()
+		got, err := TitleDir(root, "BCUS98114", name)
+		if want := filepath.Join(root, "[BCUS98114]"); err != nil || got != want {
+			t.Fatalf("name %q: got %q, %v, want %q", name, got, err, want)
+		}
 	}
 }

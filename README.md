@@ -438,16 +438,18 @@ settings. Stop active downloads before changing a shared archive's location.
 <firmware_dir>/us/[FW-13.52]/[TYPE-recovery]/PS4UPDATE.PUP
 ```
 
-Names put the human title first and the verified title ID last. An existing folder containing one `[TitleID]` token is
-reused even when its human label differs from Sony's; multiple matches are an error. Version folders carry metadata
-while publisher filenames remain unchanged. Packages sharing a version stay distinct. PS4 manifest pieces use
-`[TU-version]/[PART-number]/original-piece.pkg`; PS5 firmware retains its native dotted/hyphenated version in
-`[FW-version]`. Nonstandard firmware variants use a `[TYPE-recovery]`, `[TYPE-fonts]` or `[TYPE-preinst]` subfolder, so
-identical publisher filenames cannot collide with normal firmware. Vita auxiliary firmware uses Sony's `spkg_version`
-metadata. Scanning, reactive Download matches, Library deletion, RPCS3 reconciliation and explicit installation all use
-these effective roots. File watching includes custom paths and newly created version folders; changes do not trigger PSN
-searches. Deletions validate the entire selection before removing files and cannot remove a configured storage root or
-reach outside the configured roots.
+Names put the human title first and the verified title ID last. Archive folder names are fixed by the app; there are no
+naming templates or rename controls. PS3, PS Vita and PS4 lookups read the title name from Sony's `paramsfo` metadata.
+If no name is provided, the fallback is `[TitleID]`. PS5 currently supplies firmware downloads. Publisher leaf filenames
+are always preserved. An existing folder containing one `[TitleID]` token is reused even when its human label differs
+from Sony's; multiple matches are an error. Version folders carry metadata while publisher filenames remain unchanged.
+Packages sharing a version stay distinct. PS4 manifest pieces use `[TU-version]/[PART-number]/original-piece.pkg`; PS5
+firmware retains its native dotted/hyphenated version in `[FW-version]`. Nonstandard firmware variants use a
+`[TYPE-recovery]`, `[TYPE-fonts]` or `[TYPE-preinst]` subfolder, so identical publisher filenames cannot collide with
+normal firmware. Vita auxiliary firmware uses Sony's `spkg_version` metadata. Scanning, reactive Download matches,
+Library deletion, RPCS3 reconciliation and explicit installation all use these effective roots. File watching includes
+custom paths and newly created version folders; changes do not trigger PSN searches. Deletions validate the entire
+selection before removing files and cannot remove a configured storage root or reach outside the configured roots.
 
 Use the same two paths in the standalone `game-libs` PS3 config (`updates_dir` and `firmware_dir`). That tool scans
 game-dump PARAM.SFO files without consulting RPCS3, verifies every package in the current Sony set, and can stage

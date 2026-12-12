@@ -119,7 +119,7 @@ func scanTitle(mode, dir, titleID string) (Title, error) {
 		Mode:    mode,
 		TitleID: titleID,
 		Path:    dir,
-		Name:    strings.TrimSpace(strings.TrimSuffix(filepath.Base(dir), "["+titleID+"]")),
+		Name:    strings.Join(strings.Fields(strings.Replace(filepath.Base(dir), "["+titleID+"]", "", 1)), " "),
 	}
 
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {

@@ -92,11 +92,12 @@ type vitaPatchTag struct {
 }
 
 type vitaPackage struct {
-	Version       string `xml:"version,attr"`
-	Size          int64  `xml:"size,attr"`
-	SHA1Sum       string `xml:"sha1sum,attr"`
-	URL           string `xml:"url,attr"`
-	SystemVersion string `xml:"psp2_system_ver,attr"`
+	ParamSFO      paramSFO `xml:"paramsfo"`
+	Version       string   `xml:"version,attr"`
+	Size          int64    `xml:"size,attr"`
+	SHA1Sum       string   `xml:"sha1sum,attr"`
+	URL           string   `xml:"url,attr"`
+	SystemVersion string   `xml:"psp2_system_ver,attr"`
 }
 
 func parseVitaVerXML(body []byte, expectedTID string) (*Title, error) {
@@ -126,6 +127,9 @@ func parseVitaVerXML(body []byte, expectedTID string) (*Title, error) {
 			URL:           p.URL,
 			SystemVersion: p.SystemVersion,
 		})
+		if t.Name == "" {
+			t.Name = p.ParamSFO.name()
+		}
 	}
 
 	return t, nil

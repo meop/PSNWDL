@@ -127,12 +127,8 @@ type ps3Package struct {
 	URL           string       `xml:"url,attr"`
 	SystemVersion string       `xml:"ps3_system_ver,attr"`
 	DRMType       string       `xml:"drm_type,attr"`
-	ParamSFO      ps3ParamSFO  `xml:"paramsfo"`
+	ParamSFO      paramSFO     `xml:"paramsfo"`
 	URLs          []ps3URLNode `xml:"url"`
-}
-
-type ps3ParamSFO struct {
-	Title string `xml:"TITLE"`
 }
 
 type ps3URLNode struct {
@@ -193,8 +189,8 @@ func parsePS3VerXMLWithOptions(body []byte, expectedTID string, includeDRMFree b
 				})
 			}
 		}
-		if t.Name == "" && p.ParamSFO.Title != "" {
-			t.Name = p.ParamSFO.Title
+		if t.Name == "" {
+			t.Name = p.ParamSFO.name()
 		}
 	}
 
