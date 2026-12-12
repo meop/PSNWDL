@@ -10,11 +10,13 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 var titleIDPattern = regexp.MustCompile(`\[([A-Z]{4}[0-9]{5})\]`)
 var bareTitleID = regexp.MustCompile(`^[A-Z]{4}[0-9]{5}$`)
-var reservedName = regexp.MustCompile(`(?i)^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$`)
+var reservedName = regexp.MustCompile(`(?i)^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?: *\..*)?$`)
 var partPattern = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)*) part ([1-9][0-9]*)$`)
 var partFolderPattern = regexp.MustCompile(`(?:^|/)\[PART-([1-9][0-9]*)\](?:/|$)`)
 var firmwareKindPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
@@ -42,7 +44,45 @@ func CleanName(name string) string {
 		return r
 	}, name)
 	name = strings.Join(strings.Fields(name), " ")
-	return strings.Trim(name, " .")
+	name = strings.Trim(name, " .")
+	if reservedName.MatchString(name) {
+		name = "_" + name
+	}
+	return name
+}
+
+func portableFilename(name string) bool {
+	if name == "" || name == "." || name == ".." || strings.HasSuffix(name, ".") || strings.HasSuffix(name, " ") || reservedName.MatchString(name) {
+		return false
+	}
+	if len(name) > 255 || len(utf16.Encode([]rune(name))) > 255 {
+		return false
+	}
+	for _, r := range name {
+		if r < 32 || strings.ContainsRune(`\/:*?"<>|`, r) {
+			return false
+		}
+	}
+	return true
+}
+
+func titleComponent(label, suffix string) string {
+	byteLimit := 255 - len(suffix)
+	unitLimit := 255 - len(utf16.Encode([]rune(suffix)))
+	end, bytes, units := 0, 0, 0
+	for index, r := range label {
+		size, count := utf8.RuneLen(r), 1
+		if r > 0xffff {
+			count = 2
+		}
+		if bytes+size > byteLimit || units+count > unitLimit {
+			break
+		}
+		end = index + size
+		bytes += size
+		units += count
+	}
+	return strings.TrimRight(label[:end], " .") + suffix
 }
 
 func TitleDir(root, titleID, name string) (string, error) {
@@ -68,6 +108,9 @@ func TitleDir(root, titleID, name string) (string, error) {
 		if !entry.IsDir() {
 			return "", fmt.Errorf("title path is not a folder: %s", candidate)
 		}
+		if !portableFilename(entry.Name()) {
+			return "", fmt.Errorf("nonportable title folder %q", entry.Name())
+		}
 		if found != "" {
 			return "", fmt.Errorf("ambiguous title folders for %s", titleID)
 		}
@@ -80,7 +123,10 @@ func TitleDir(root, titleID, name string) (string, error) {
 	if name == "" || name == titleID || name == "["+titleID+"]" {
 		name = "[" + titleID + "]"
 	} else {
-		name += " [" + titleID + "]"
+		name = titleComponent(name, " ["+titleID+"]")
+	}
+	if !portableFilename(name) {
+		return "", fmt.Errorf("nonportable or overlong title folder %q", name)
 	}
 	return filepath.Join(root, name), nil
 }
@@ -130,11 +176,8 @@ func packageRelative(prefix, version, rawURL string, drmFree bool) (string, erro
 	if err != nil {
 		return "", err
 	}
-	if name == "." || name == ".." || name == "/" || CleanName(name) != name || strings.ContainsAny(name, `\/`) {
+	if !portableFilename(name) {
 		return "", fmt.Errorf("unsafe package filename %q", name)
-	}
-	if reservedName.MatchString(name) {
-		return "", fmt.Errorf("reserved package filename %q", name)
 	}
 	folder := "[" + prefix + "-" + version + "]"
 	if part != "" {

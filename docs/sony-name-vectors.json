@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Game: Part/Two\\Three*?\"<>|",
+    "clean": "Game- Part-Two-Three------"
+  },
+  {
+    "name": "  Game\u0000\u0001  Name. ",
+    "clean": "Game Name"
+  },
+  {
+    "name": "CON.txt",
+    "clean": "_CON.txt"
+  },
+  {
+    "name": "nul",
+    "clean": "_nul"
+  },
+  {
+    "name": "COM¹.pkg",
+    "clean": "_COM¹.pkg"
+  },
+  {
+    "name": "LPT²",
+    "clean": "_LPT²"
+  },
+  {
+    "name": "CON .game",
+    "clean": "_CON .game"
+  },
+  {
+    "name": "Pokémon™ 日本語 🎮",
+    "clean": "Pokémon™ 日本語 🎮"
+  },
+  {
+    "name": "...  ",
+    "clean": ""
+  }
+]

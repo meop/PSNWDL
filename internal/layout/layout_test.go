@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -89,6 +90,54 @@ func TestUnknownTitleNamesDoNotDuplicateTheID(t *testing.T) {
 		got, err := TitleDir(root, "BCUS98114", name)
 		if want := filepath.Join(root, "[BCUS98114]"); err != nil || got != want {
 			t.Fatalf("name %q: got %q, %v, want %q", name, got, err, want)
+		}
+	}
+}
+
+func TestPortableSonyTitleLabels(t *testing.T) {
+	data, err := os.ReadFile("../../docs/sony-name-vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors []struct{ Name, Clean string }
+	if err := json.Unmarshal(data, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	for _, vector := range vectors {
+		t.Run(vector.Name, func(t *testing.T) {
+			if got := CleanName(vector.Name); got != vector.Clean {
+				t.Fatalf("got %q, want %q", got, vector.Clean)
+			}
+			root := t.TempDir()
+			got, err := TitleDir(root, "BCUS98114", vector.Name)
+			leaf := vector.Clean + " [BCUS98114]"
+			if vector.Clean == "" {
+				leaf = "[BCUS98114]"
+			}
+			if want := filepath.Join(root, leaf); err != nil || got != want {
+				t.Fatalf("got %q, %v; want %q", got, err, want)
+			}
+			if err := os.Mkdir(got, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestPublisherFilenamesArePreservedOrRejected(t *testing.T) {
+	for _, name := range []string{"CON.pkg", "COM¹.pkg", "LPT³.bin", "CON .pkg", "bad?.pkg", "bad.pkg.", strings.Repeat("a", 256) + ".pkg", strings.Repeat("遊", 86) + ".pkg"} {
+		if portableFilename(name) {
+			t.Errorf("accepted %q", name)
+		}
+	}
+	got, err := PackageRelative("01.00", "https://sony.test/Patch%20%20A.pkg", false)
+	if err != nil || filepath.Base(got) != "Patch  A.pkg" {
+		t.Fatalf("publisher filename changed: %q, %v", got, err)
+	}
+	for _, label := range []string{strings.Repeat("a", 300), strings.Repeat("遊", 100), strings.Repeat("🎮", 100)} {
+		got, err := TitleDir(t.TempDir(), "BCUS98114", label)
+		if err != nil || len(filepath.Base(got)) > 255 || !strings.HasSuffix(got, " [BCUS98114]") {
+			t.Fatalf("long label: got %q, %v", got, err)
 		}
 	}
 }

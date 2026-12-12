@@ -230,3 +230,7 @@ Potential upstream gaps and their downstream workarounds are indexed in `docs/up
 in `docs/upstream/`. A draft is not a commitment to file an issue: search the current upstream project first, because
 the gap may already be reported or fixed. Keep resolved and never-filed records so later agents know when a workaround
 can be removed.
+
+Generated game labels must be portable on Windows, macOS and Linux: sanitize reserved characters/device names
+automatically and fit component limits without cutting identity tags or source extensions. Keep valid Unicode and
+publisher leaf filenames. Shared sony-name-vectors.json fixtures cover both implementations.
