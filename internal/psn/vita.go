@@ -12,7 +12,7 @@ import (
 )
 
 // vitaHMACKey is the HMAC-SHA256 key Sony uses to authenticate PSVita
-// title-update URL paths. Extracted verbatim from PySN.py lines 605-611.
+// title-update URL paths.
 var vitaHMACKey, _ = hex.DecodeString("E5E278AA1EE34082A088279C83F9BBC806821C52F2AB5D2B4ABD995450355114")
 
 const vitaVerXMLEndpoint = "https://gs-sec.ww.np.dl.playstation.net/pl/np/%s/%s/%s-ver.xml"
@@ -32,8 +32,6 @@ func vitaHMAC(tid string) string {
 }
 
 // LookupVita fetches and parses the PSVita ver.xml for the given title ID.
-// The endpoint URL contains an HMAC-SHA256 digest that Sony uses to gate
-// access; the key is embedded in this package.
 func (c *Client) LookupVita(ctx context.Context, tid string) (*Title, error) {
 	if err := ValidateTitleID(tid); err != nil {
 		return nil, err
@@ -81,13 +79,6 @@ func (c *Client) LookupVita(ctx context.Context, tid string) (*Title, error) {
 	c.activity.Infof("psn", "Parsed %d update(s) for %s", len(title.Updates), tid)
 	return title, nil
 }
-
-// --- PSVita XML shapes ---
-//
-// The PSVita titlepatch XML uses the same outer structure as PS3 but the
-// <package> element carries url, sha1sum, size, and version as direct
-// attributes (no <paramsfo> child for the title name).  The system-version
-// attribute is named "psp2_system_ver".
 
 type vitaTitlePatch struct {
 	XMLName xml.Name     `xml:"titlepatch"`

@@ -5,11 +5,7 @@ import type * as jobs from '../../bindings/PSNWDL/internal/jobs'
 
 type Job = jobs.Job
 
-/**
- * App-wide jobs store. The header queue uses its active-job view, and Workbench
- * uses the full history to disable duplicate downloads and find installable
- * jobs. Terminal jobs remain available for those install decisions.
- */
+/** App-wide jobs store. It keeps terminal jobs too. */
 
 const _jobs = writable<Job[]>([])
 let wired = false
@@ -28,7 +24,7 @@ function upsert(j: Job) {
   })
 }
 
-/** Wire job events once (idempotent). Safe to call from multiple onMounts. */
+/** Wire job events; safe to call more than once. */
 export function wireJobEvents() {
   if (wired) return
   wired = true
@@ -37,7 +33,6 @@ export function wireJobEvents() {
   Events.On('job:progress', ({ data }) => upsert(data))
 }
 
-/** Hydrate from backend (call once at boot). */
 export async function hydrateJobs() {
   try {
     _jobs.set(await ListJobs())

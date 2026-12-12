@@ -112,16 +112,13 @@
     if (firstEmulatorLoad) await refreshEmulator()
   })
 
-  // The RPCS3 paths the Emulator list was last loaded from. A Library folder
-  // change needs nothing here: the backend rescans and emits downloads:updated.
+  // The RPCS3 paths the Emulator list was last loaded from.
   let loadedEmulatorPaths = ''
 
   $effect(() => {
     if (!emulatorState.initialized) return
     hydrateEmulatorConfig(appConfig)
     void refreshPendingPKGs()
-    // games.yml lists the titles and dev_hdd0/game holds their installed
-    // versions, so pointing either somewhere else reloads the Emulator list.
     const paths = `${appConfig.rpcs3.games_yml}\n${appConfig.rpcs3.hdd0_game}`
     if (loadedEmulatorPaths && paths !== loadedEmulatorPaths) void refreshEmulator(true)
     loadedEmulatorPaths = paths
@@ -141,8 +138,6 @@
         libraryState.error = msg
         libraryState.loading = false
       }),
-      // games.yml or dev_hdd0/game changed on disk, by RPCS3, an install, or
-      // anything else.
       Events.On('rpcs3:changed', () => void reloadEmulatorFromDisk()),
     ]
     return () => offs.forEach((off) => off())
@@ -354,9 +349,8 @@
     }
   }
 
-  // A full load asks the server about every title. It runs at startup and
-  // when the RPCS3 paths change; supersede replaces a load in progress (its
-  // results are discarded by generation) instead of being skipped.
+  // A full load asks the server about every title. supersede replaces a load
+  // in progress instead of being skipped.
   async function refreshEmulator(supersede = false) {
     if (emulatorRefreshing && !supersede) return
     if (isMissingGamesConfig()) {
@@ -423,10 +417,8 @@
     }
   }
 
-  // Check asks the server again about every loaded title: the one thing no
-  // file watch can see, such as an update Sony published since startup. The
-  // local files are already watched, so games.yml is not reread, and each row
-  // keeps its current state until its new answer arrives.
+  // Local files are watched, so Check asks only the server, and each row keeps
+  // its state until its answer arrives.
   async function checkServer() {
     if (!canCheckServer()) return
     const generation = emulatorRefreshGeneration
@@ -446,9 +438,8 @@
     return !checkingServer && !emulatorRefreshing && !isMissingGamesConfig() && emulatorState.rows.length > 0
   }
 
-  // games.yml or dev_hdd0/game changed on disk. games.yml is reread, titles
-  // already loaded keep their server state, only titles new to the list ask
-  // the server, and every row's name and install folder are read again.
+  // Titles already loaded keep their server state; only new ones ask the
+  // server.
   async function reloadEmulatorFromDisk() {
     void refreshPendingPKGs()
     if (!emulatorState.initialized || isMissingGamesConfig()) return
@@ -756,7 +747,7 @@
   }
 
   // Install reads the Library, so a title with nothing downloaded has nothing
-  // to install yet; Installed means every downloaded PKG is installed.
+  // to install yet.
   function installActionLabel(row: library.Row): string {
     if (titleInstalling(row.title_id)) return 'Installing'
     if (pendingPKGs(row.title_id) > 0) return 'Install'

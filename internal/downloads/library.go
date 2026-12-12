@@ -132,8 +132,7 @@ func scanTitle(mode, dir, titleID string) (Title, error) {
 		if d.IsDir() {
 			return nil
 		}
-		// A download in progress is not in the Library until it is renamed into
-		// place.
+		// A .part file is a download still in progress.
 		if strings.HasSuffix(d.Name(), ".part") {
 			return nil
 		}

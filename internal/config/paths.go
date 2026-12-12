@@ -8,7 +8,6 @@ import (
 const baseDirName = ".psnwdl"
 
 // Home returns the PSNWDL base directory: <user-home>/.psnwdl.
-// On Windows this resolves under %USERPROFILE%; on *nix under $HOME.
 func Home() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

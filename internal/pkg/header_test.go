@@ -6,34 +6,27 @@ import (
 	"testing"
 )
 
-// buildMinimalPKG writes a minimal valid PS3 PKG header to a temp file and
-// returns the *os.File. The caller must close and remove the file.
+// buildMinimalPKG writes a minimal valid PS3 PKG header to a temp file. The
+// caller must close the file.
 func buildMinimalPKG(t *testing.T, itemCount uint32, dataOffset uint64, contentID string, releaseType uint16) *os.File {
 	t.Helper()
 
 	buf := make([]byte, hdrSize)
 
-	// magic
 	copy(buf[0:4], PKG_MAGIC)
 	// revision (release type)
 	binary.BigEndian.PutUint16(buf[4:6], releaseType)
-	// pkg_type = PS3
 	binary.BigEndian.PutUint16(buf[6:8], pkgTypePS3)
-	// meta_offset, meta_count, header_size — unused by ReadHeader, leave as 0
-	// item_count @ offset 20
+	// item_count
 	binary.BigEndian.PutUint32(buf[20:24], itemCount)
-	// total_size @ 24:32 — unused
-	// data_offset @ 32:40
+	// data_offset
 	binary.BigEndian.PutUint64(buf[32:40], dataOffset)
-	// data_size @ 40:48 — unused
-	// content_id @ 48:96 (48 bytes)
+	// content_id
 	cid := []byte(contentID)
 	if len(cid) > 48 {
 		cid = cid[:48]
 	}
 	copy(buf[48:96], cid)
-	// digest @ 96:112 — leave as zero (homebrew)
-	// riv (iv) @ 112:128 — leave as zero
 
 	f, err := os.CreateTemp(t.TempDir(), "test-*.pkg")
 	if err != nil {
@@ -75,7 +68,6 @@ func TestReadHeader_BadMagic(t *testing.T) {
 	f := buildMinimalPKG(t, 1, 0x80, "", pkgReleaseTypeRetail)
 	defer f.Close()
 
-	// Overwrite magic with garbage.
 	if _, err := f.Seek(0, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +88,7 @@ func TestReadHeader_NonPS3Type(t *testing.T) {
 	f := buildMinimalPKG(t, 1, 0x80, "", pkgReleaseTypeRetail)
 	defer f.Close()
 
-	// Overwrite pkg_type at offset 6 with a non-PS3 type.
+	// pkg_type
 	if _, err := f.Seek(6, 0); err != nil {
 		t.Fatal(err)
 	}

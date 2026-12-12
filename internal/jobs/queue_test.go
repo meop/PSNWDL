@@ -44,15 +44,12 @@ func (r *recordingEmitter) names() []string {
 	return out
 }
 
-// setHomeDir points os.UserHomeDir() at tmpDir for the duration of the test.
 func setHomeDir(t *testing.T, tmpDir string) {
 	t.Helper()
 	t.Setenv("HOME", tmpDir)
 	t.Setenv("USERPROFILE", tmpDir)
 }
 
-// waitForTerminal polls Queue.List() until the job reaches one of the given
-// terminal states, or the timeout elapses.
 func waitForTerminal(t *testing.T, q *Queue, id string, timeout time.Duration) JobState {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -76,7 +73,6 @@ func TestEnqueue_HappyPath(t *testing.T) {
 	home := t.TempDir()
 	setHomeDir(t, home)
 
-	// Fake PKG: 256-byte body + 32-byte trailer. SHA-1 is over body only.
 	body := make([]byte, 256)
 	for i := range body {
 		body[i] = byte(i)
@@ -124,7 +120,6 @@ func TestEnqueue_HappyPath(t *testing.T) {
 		t.Errorf("dest size = %d, want %d", len(got), len(full))
 	}
 
-	// .part file should be gone (renamed)
 	if _, err := os.Stat(expectedDest + ".part"); !os.IsNotExist(err) {
 		t.Errorf(".part file should have been renamed away: err=%v", err)
 	}
@@ -134,7 +129,7 @@ func TestEnqueue_SHA1Mismatch(t *testing.T) {
 	home := t.TempDir()
 	setHomeDir(t, home)
 
-	body := make([]byte, 128) // arbitrary, just needs to be >= 32 bytes total
+	body := make([]byte, 128) // at least the 32-byte trailer
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write(body)

@@ -3,7 +3,7 @@
 # APK packages target Alpine Linux, which uses musl rather than glibc. Build the
 # Wails binary inside Alpine so the package never contains the Ubuntu binary.
 #
-# GO_VERSION comes from go.mod's toolchain line (CI passes it). ALPINE_VERSION
+# GO_VERSION comes from go.mod's toolchain line. ALPINE_VERSION
 # is the oldest Alpine release the package supports.
 ARG GO_VERSION
 ARG ALPINE_VERSION=3.23

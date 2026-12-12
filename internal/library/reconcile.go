@@ -28,16 +28,12 @@ const (
 )
 
 // Row describes how completely one RPCS3 title's server update set exists in
-// the download library. Installation state is deliberately not part of this
-// view; the Emulator pane owns synchronization, while Library owns stored files.
+// the download library. It has no installation state.
 type Row struct {
 	TitleID    string `json:"title_id"`
 	Name       string `json:"name,omitempty"`
 	InstallDir string `json:"install_dir"`
-	// Missing is true when InstallDir no longer exists on disk (e.g. the game
-	// was deleted from a removable drive but the games.yml entry, and any
-	// dev_hdd0/game update data, was left behind). RPCS3 itself hides such
-	// entries from its own game list; the frontend defaults to the same.
+	// Missing is true when InstallDir no longer exists on disk.
 	Missing         bool         `json:"missing"`
 	Status          Status       `json:"status"`
 	DownloadedCount int          `json:"downloaded_count"`
@@ -100,12 +96,8 @@ func LocalTitlePS3(entry rpcs3.Entry, hdd0Game string) LocalTitle {
 		TitleID:    entry.TitleID,
 		InstallDir: entry.InstallDir,
 		Missing:    !installDirExists(entry.InstallDir),
-		// Name comes only from the locally installed PARAM.SFO — the same
-		// source RPCS3 itself reads. We deliberately do not fall back to the
-		// PSN-supplied name: RPCS3 has no web lookup at all, so a title it
-		// can't label (missing or unreadable PARAM.SFO) should show the same
-		// way here, not diverge by picking up a name from a source RPCS3
-		// never consults.
+		// No fallback to the PSN name: a title RPCS3 can't label should show
+		// the same way here.
 		Name: localTitleName(entry, hdd0Game),
 	}
 }
@@ -134,13 +126,8 @@ func reconcileOne(ctx context.Context, entry rpcs3.Entry, client PSNLookup, libr
 	return row
 }
 
-// localTitleName resolves a title's display name from a locally readable
-// PARAM.SFO when Sony's ver.xml has none to offer (e.g. titles with no
-// published updates return an empty response, so the PSN lookup never sees
-// a PARAM.SFO to read TITLE from). This mirrors how RPCS3 itself labels
-// entries in its own game list: from the installed copy's PARAM.SFO, not
-// from the network. Candidates are tried in order and the first hit wins;
-// the TITLE field is expected to be the same across an install's versions.
+// localTitleName reads a title's name from the first readable local
+// PARAM.SFO; TITLE is expected to be the same across an install's versions.
 func localTitleName(entry rpcs3.Entry, hdd0Game string) string {
 	candidates := make([]string, 0, 3)
 	if entry.InstallDir != "" {
@@ -167,9 +154,8 @@ func localTitleName(entry rpcs3.Entry, hdd0Game string) string {
 	return ""
 }
 
-// installDirExists reports whether entry.InstallDir still resolves to a real
-// directory. RPCS3 filters its own game list on exactly this condition; an
-// empty InstallDir (malformed games.yml entry) is treated as missing too.
+// installDirExists reports whether installDir is an existing directory; an
+// empty one is missing.
 func installDirExists(installDir string) bool {
 	if installDir == "" {
 		return false

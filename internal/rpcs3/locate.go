@@ -7,8 +7,7 @@ import (
 )
 
 // DefaultGamesYMLPaths returns the candidate locations of RPCS3's games.yml
-// for the current OS, in order of likelihood. The returned paths are not
-// guaranteed to exist — callers should Stat each one.
+// for the current OS, most likely first. They may not exist.
 func DefaultGamesYMLPaths() []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -29,10 +28,8 @@ func DefaultGamesYMLPaths() []string {
 		}
 
 	case "windows":
-		// RPCS3 on Windows is usually installed portably; games.yml lives in
-		// <rpcs3-dir>/config/games.yml. We can't reliably guess the install
-		// directory, so we list a few common spots and rely on the user to
-		// override via config when none match.
+		// RPCS3 on Windows is usually portable, in a folder that can't be
+		// known, so these are only common spots.
 		out := make([]string, 0, 4)
 		if appData := os.Getenv("APPDATA"); appData != "" {
 			out = append(out, filepath.Join(appData, "rpcs3", "config", "games.yml"))

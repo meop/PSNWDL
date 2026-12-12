@@ -3,36 +3,26 @@ import type * as psn from '../../bindings/PSNWDL/internal/psn'
 import { ListFirmware } from '../../bindings/PSNWDL/app'
 import { MODES, type Mode } from './types'
 
-// Per-mode firmware cache with a freshness timestamp, so switching
-// Firmware -> Search -> Firmware does not re-hit the network every time.
-// Refresh is explicit; entries expire after `ttlMs`.
-//
-// Kept in a store so it survives page unmount/remount (Library/Activity/etc.
-// don't hold a reference). Session-scoped — cleared on restart like everything
-// else (no disk).
+// Per-mode firmware cache, kept in a store so it survives page remounts.
+// Entries expire after `ttlMs`.
 
-const ttlMs = 2 * 60 * 1000 // 2 minutes
+const ttlMs = 2 * 60 * 1000
 
 interface Cached {
   list: psn.FirmwareList
-  fetchedAt: number // Date.now()
+  fetchedAt: number
 }
 
-/** The raw cache store — subscribe to read per-mode entries. */
 export const cache = writable<Partial<Record<Mode, Cached>>>({})
 
 export const fetching = writable<Partial<Record<Mode, boolean>>>({})
 const pending = new Map<Mode, Promise<void>>()
 
-/** Return cached list if fresh enough, else null. */
 function fresh(c: Cached | undefined): c is Cached {
   return !!c && Date.now() - c.fetchedAt < ttlMs
 }
 
-/**
- * Ensure a fresh firmware list for `mode` is available. Fetches only when
- * there is no fresh cache (or `force`). Safe to call repeatedly.
- */
+/** Fetch the firmware list for `mode` unless a fresh one is cached. */
 export async function ensureFirmware(mode: Mode, force = false): Promise<void> {
   if (!force && fresh(get(cache)[mode])) return
   const existing = pending.get(mode)
@@ -52,10 +42,7 @@ export async function ensureFirmware(mode: Mode, force = false): Promise<void> {
   return request
 }
 
-/**
- * Format the age of a cached entry. Takes the snapshot (not the mode) so the
- * caller reads it from a `$derived` that tracks both the cache and mode.
- */
+/** Takes the entry, not the mode, so a `$derived` tracks both cache and mode. */
 export function ageOf(entry: Cached | null | undefined): string | null {
   if (!entry) return null
   const secs = Math.max(0, Math.round((Date.now() - entry.fetchedAt) / 1000))

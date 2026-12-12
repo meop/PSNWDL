@@ -33,10 +33,9 @@ type Client struct {
 	activity *activity.Sink
 }
 
-// NewClient builds an HTTP client honoring the given network config.
-// When VerifyTLS is false (default for Sony endpoints), certificate
-// validation is skipped — Sony's title-update hosts present certs the Go
-// default roots reject.
+// NewClient builds an HTTP client honoring the given network config. Sony's
+// title-update hosts present certs the Go default roots reject, so VerifyTLS
+// defaults to false.
 func NewClient(net config.Network, act *activity.Sink) *Client {
 	timeout := time.Duration(net.TimeoutSeconds) * time.Second
 	if timeout <= 0 {
@@ -61,8 +60,8 @@ func (c *Client) LookupPS3(ctx context.Context, tid string) (*Title, error) {
 }
 
 // LookupPS3WithDRMFree fetches and parses the PS3 ver.xml for the given title
-// ID. When includeDRMFree is true, PySN-style nested <url> entries are
-// surfaced as separate DRM-free update rows.
+// ID. When includeDRMFree is true, nested <url> entries become separate
+// DRM-free updates.
 func (c *Client) LookupPS3WithDRMFree(ctx context.Context, tid string, includeDRMFree bool) (*Title, error) {
 	if err := ValidateTitleID(tid); err != nil {
 		return nil, err
@@ -109,8 +108,6 @@ func (c *Client) LookupPS3WithDRMFree(ctx context.Context, tid string, includeDR
 	c.activity.Infof("psn", "Parsed %d update(s) for %s", len(title.Updates), tid)
 	return title, nil
 }
-
-// --- XML shapes (internal) ---
 
 type ps3TitlePatch struct {
 	XMLName xml.Name    `xml:"titlepatch"`

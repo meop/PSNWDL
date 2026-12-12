@@ -44,8 +44,7 @@ export class LocalTitle {
 
 /**
  * Row describes how completely one RPCS3 title's server update set exists in
- * the download library. Installation state is deliberately not part of this
- * view; the Emulator pane owns synchronization, while Library owns stored files.
+ * the download library. It has no installation state.
  */
 export class Row {
     "title_id": string;
@@ -53,10 +52,7 @@ export class Row {
     "install_dir": string;
 
     /**
-     * Missing is true when InstallDir no longer exists on disk (e.g. the game
-     * was deleted from a removable drive but the games.yml entry, and any
-     * dev_hdd0/game update data, was left behind). RPCS3 itself hides such
-     * entries from its own game list; the frontend defaults to the same.
+     * Missing is true when InstallDir no longer exists on disk.
      */
     "missing": boolean;
     "status": Status;

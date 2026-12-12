@@ -66,7 +66,6 @@
     await hydrateSettings()
   })
 
-  // config:updated also reports edits made to config.toml outside the app.
   // Fields whose saved value changed show the new value; the rest keep what
   // is being typed.
   $effect(() => {
@@ -110,8 +109,7 @@
     saveError = ''
     cfg = nextCfg
 
-    // Flag stored paths that no longer exist, so a stale value is visible
-    // instead of looking like a saved, working setting.
+    // Flag stored paths that no longer exist.
     if (gamesYMLInput) gamesYMLError = await validatePath('games_yml', gamesYMLInput)
     if (hdd0Input) hdd0Error = await validatePath('hdd0_game', hdd0Input)
   }

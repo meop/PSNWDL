@@ -18,8 +18,7 @@ type Title struct {
 }
 
 // emptyTitle builds a Title with no updates. Sony's title-update endpoints
-// use an empty/204/404 response to mean "no updates published" for a valid
-// title ID, not an error — every console's Lookup* treats it this way.
+// answer empty, 204 or 404 for a valid title ID with no updates published.
 func emptyTitle(titleID string) *Title {
 	return &Title{ID: titleID, Updates: []Update{}}
 }

@@ -13,10 +13,9 @@ import (
 )
 
 // Target is one thing to watch. Root is a directory; Depth is how many levels
-// of subdirectories below it are watched too (fsnotify is not recursive).
-// When Name is set, only events for the file of that name directly in Root
-// count, which is how a single file is watched: through its directory, so a
-// save that replaces the file by rename is still seen.
+// of subdirectories below it are watched too. When Name is set, only that file
+// directly in Root counts; it is watched through its directory so a save that
+// replaces it by rename is still seen.
 type Target struct {
 	Kind  string
 	Root  string
@@ -26,11 +25,8 @@ type Target struct {
 
 // Watcher watches a replaceable set of targets.
 //
-// fsnotify's Add and Remove wait on its reader goroutine, which in turn waits
-// for its events to be received. So no fsnotify call is made while w.mu is
-// held or from the goroutine receiving events: Set builds a new fsnotify
-// watcher and swaps it in, and directories created under a target are added
-// from a goroutine of their own.
+// fsnotify's Add and Remove wait for its events to be received, so no fsnotify
+// call is made while w.mu is held or from the goroutine receiving events.
 type Watcher struct {
 	delay    time.Duration
 	onChange func(kind string)
@@ -166,15 +162,13 @@ func (w *Watcher) loop(fsw *fsnotify.Watcher) {
 }
 
 func (w *Watcher) handle(fsw *fsnotify.Watcher, event fsnotify.Event) {
-	// A download in progress writes to a .part file; only the finished file
-	// (renamed into place) is a change worth reporting.
+	// Only a finished download, renamed from .part into place, is a change.
 	if strings.HasSuffix(event.Name, ".part") {
 		return
 	}
 	path := filepath.Clean(event.Name)
-	// Windows also reports a write to a directory when its contents or
-	// attributes change. A watched directory's children report themselves,
-	// and an unwatched one is below the depth that matters.
+	// Windows reports a write to a directory when its contents change; the
+	// children report themselves.
 	if event.Op == fsnotify.Write {
 		if info, err := os.Stat(path); err == nil && info.IsDir() {
 			return
@@ -204,9 +198,7 @@ func (w *Watcher) handle(fsw *fsnotify.Watcher, event fsnotify.Event) {
 		} else if level > target.Depth+1 {
 			continue
 		}
-		// A directory created inside the watched tree is watched too, with
-		// whatever it already holds (an extracted or copied folder arrives
-		// whole).
+		// A created directory may arrive already full, from a copy or extract.
 		if event.Has(fsnotify.Create) && level <= target.Depth {
 			go addTree(fsw, path, target.Depth-level)
 		}

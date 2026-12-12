@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// TestIsPathPKG checks detection of path-traversal PKG item names.
 func TestIsPathPKG_Detected(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -49,7 +48,6 @@ func TestIsPathPKG_Detected(t *testing.T) {
 	}
 }
 
-// TestResolvePathPKGDest verifies safe path resolution for path-traversal PKGs.
 func TestResolvePathPKGDest(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "dest")
 
@@ -69,9 +67,6 @@ func TestResolvePathPKGDest(t *testing.T) {
 			wantOK:  true,
 		},
 		{
-			// PyKG's resolve_path_pkg_dest pops on an empty stack (no-op), so
-			// "../../../../etc/passwd" resolves to dest_root/etc/passwd which is
-			// INSIDE destRoot. This is the same behavior as PyKG.
 			name:    "traversal that resolves inside root after stack clamp",
 			rawName: "../../../../etc/passwd",
 			wantOK:  true,
@@ -92,7 +87,6 @@ func TestResolvePathPKGDest(t *testing.T) {
 			wantOK:  false,
 		},
 		{
-			// Same stack-clamp behavior: backslash normalized, dots dropped, result inside root.
 			name:    "backslash traversal resolves inside root",
 			rawName: `..\..\Windows\System32`,
 			wantOK:  true,
@@ -134,7 +128,6 @@ func TestResolveNormalPKGDest(t *testing.T) {
 	}
 }
 
-// TestParseVersion verifies the version-string parser.
 func TestParseVersion(t *testing.T) {
 	cases := []struct {
 		in   string
@@ -156,7 +149,6 @@ func TestParseVersion(t *testing.T) {
 	}
 }
 
-// TestOrderForBatchInstall confirms grouping, sorting, and ordering.
 func TestOrderForBatchInstall(t *testing.T) {
 	pkgs := []DiscoveredPKG{
 		{Path: "a.pkg", TitleID: "BCUS98114", AppVer: "01.05"},
@@ -172,18 +164,15 @@ func TestOrderForBatchInstall(t *testing.T) {
 		t.Fatalf("expected 2 groups, got %d", len(groups))
 	}
 
-	// First group should be BCUS98114 (sorted before NPEB00301).
 	g0 := groups[0]
 	if len(g0) != 3 {
 		t.Fatalf("group 0: expected 3 items, got %d", len(g0))
 	}
-	// Should be sorted ascending: 01.00, 01.02, 01.05.
 	if g0[0].AppVer != "01.00" || g0[1].AppVer != "01.02" || g0[2].AppVer != "01.05" {
 		t.Errorf("group 0 order: got %v %v %v, want 01.00 01.02 01.05",
 			g0[0].AppVer, g0[1].AppVer, g0[2].AppVer)
 	}
 
-	// Second group should be NPEB00301.
 	g1 := groups[1]
 	if len(g1) != 2 {
 		t.Fatalf("group 1: expected 2 items, got %d", len(g1))
@@ -194,7 +183,6 @@ func TestOrderForBatchInstall(t *testing.T) {
 	}
 }
 
-// TestOrderForBatchInstall_TitleIDSort verifies that title IDs are sorted lexicographically.
 func TestOrderForBatchInstall_TitleIDSort(t *testing.T) {
 	pkgs := []DiscoveredPKG{
 		{Path: "z.pkg", TitleID: "ZZZZZ99999", AppVer: "01.00"},

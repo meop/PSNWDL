@@ -11,15 +11,11 @@ export function resolveTheme(theme: Theme): 'dark' | 'light' {
   return theme
 }
 
-/** Set `data-theme` on <html> to drive the CSS variable palette. */
 export function applyTheme(theme: Theme) {
   document.documentElement.setAttribute('data-theme', resolveTheme(theme))
 }
 
-/**
- * The user's theme preference. Resolved to dark/light via `applyTheme`.
- * 'system' tracks the OS preference live (re-applied on OS change).
- */
+/** The user's theme preference; 'system' follows the OS live. */
 function createTheme() {
   const { subscribe, set } = writable<Theme>('system')
 
@@ -27,7 +23,6 @@ function createTheme() {
   let mediaHandler: (() => void) | null = null
 
   function trackSystem(current: Theme) {
-    // Only one live listener at a time.
     if (mediaMql && mediaHandler) {
       mediaMql.removeEventListener('change', mediaHandler)
       mediaMql = null
@@ -47,7 +42,6 @@ function createTheme() {
       applyTheme(value)
       trackSystem(value)
     },
-    /** Read the current value without subscribing. */
     current(): Theme {
       return get({ subscribe } as any)
     },

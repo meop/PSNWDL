@@ -1,16 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Semantic color tokens.
- *
- * Components use these (bg-surface, text-muted, border-border, bg-accent,
- * text-success, etc.) so the whole app re-skins by flipping `data-theme` on
- * <html>. The values below are the dark palette (the default, applied at
- * :root); [data-theme='light'] overrides them. Tailwind v4 `@theme inline`
- * maps each CSS var to a utility so `bg-surface` => `background-color: var(--c-surface)`.
- *
- * The `inline` keyword keeps the variable reference live (rather than inlining
- * the resolved value at build time), which is what lets theming work at runtime.
+ * Semantic color tokens: dark at :root, overridden by [data-theme='light'].
+ * `@theme inline` keeps each var reference live, so theming works at runtime.
  */
 
 /* --- Dark palette (default) ----------------------------------------------- */
@@ -119,13 +111,8 @@ body {
 }
 
 /*
- * Form controls in Chromium derive their default colors from the OS, not the
- * page, so they would stay dark in light mode. Normalize them to inherit.
- * NOTE: <button> is intentionally excluded — forcing color:inherit on buttons
- * makes it override Tailwind's text-color utilities (because preflight layers
- * utilities above base, but a bare rule is unlayered and wins). Buttons get
- * font:inherit from preflight already, and their color must come from the
- * utility classes (e.g. text-accent-fg) so primary buttons read in both themes.
+ * Chromium colors form controls from the OS, not the page. <button> is left
+ * out: this unlayered rule would override Tailwind's text-color utilities.
  */
 input, select, textarea {
   font: inherit;

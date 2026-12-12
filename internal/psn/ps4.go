@@ -14,7 +14,7 @@ import (
 )
 
 // ps4HMACKey is the HMAC-SHA256 key Sony uses to authenticate PS4 title-update
-// URL paths. Extracted verbatim from PySN.py lines 605-611.
+// URL paths.
 var ps4HMACKey, _ = hex.DecodeString("AD62E37F905E06BC19593142281C112CEC0E7EC3E97EFDCAEFCDBAAFA6378D84")
 
 const ps4VerXMLEndpoint = "https://gs-sec.ww.np.dl.playstation.net/plo/np/%s/%s/%s-ver.xml"
@@ -34,8 +34,6 @@ func ps4HMAC(tid string) string {
 }
 
 // LookupPS4 fetches and parses the PS4 ver.xml for the given title ID.
-// The endpoint URL contains an HMAC-SHA256 digest that Sony uses to gate
-// access; the key is embedded in this package.
 func (c *Client) LookupPS4(ctx context.Context, tid string) (*Title, error) {
 	if err := ValidateTitleID(tid); err != nil {
 		return nil, err
@@ -87,17 +85,6 @@ func (c *Client) LookupPS4(ctx context.Context, tid string) (*Title, error) {
 	return title, nil
 }
 
-// --- PS4 XML shapes ---
-//
-// The PS4 titlepatch XML has the same outer <titlepatch> / <tag> / <package>
-// skeleton as PS3 but uses "manifest_url" instead of "url" and carries a
-// separate "content_id" attribute rather than embedding the title name in a
-// <paramsfo> child.  SHA-1 and direct URLs live in a manifest JSON referenced
-// by manifest_url; for the purposes of this parser we expose only what is
-// available directly in the XML (version, size, system_ver, url/manifest_url).
-// LookupPS4 resolves manifest_url into direct downloadable pieces before
-// returning to the UI.
-
 type ps4TitlePatch struct {
 	XMLName xml.Name    `xml:"titlepatch"`
 	Status  string      `xml:"status,attr"`
@@ -139,10 +126,7 @@ func parsePS4VerXML(body []byte, expectedTID string) (*Title, error) {
 	}
 
 	for _, p := range tp.Tag.Packages {
-		// PS4 exposes a manifest_url that points to a JSON document listing
-		// individual download pieces (with their own URLs and hashes).  We
-		// surface manifest_url as the Update.URL so the caller can resolve it;
-		// if the XML happens to carry a direct url attribute we prefer that.
+		// manifest_url names a JSON list of the pieces, resolved later.
 		u := p.URL
 		if u == "" {
 			u = p.ManifestURL
@@ -184,8 +168,7 @@ func (c *Client) resolvePS4Manifests(ctx context.Context, title *Title) error {
 			if firstErr == nil {
 				firstErr = err
 			}
-			// Keep the manifest row visible, but mark it non-downloadable by
-			// leaving it as-is. The UI can still show the URL and error.
+			// The unresolved row stays, so its URL and error still show.
 			resolved = append(resolved, u)
 			continue
 		}

@@ -9,22 +9,13 @@ import (
 	"testing"
 )
 
-// e2eItem is one file entry in a synthetic encrypted PKG built for the
-// end-to-end Extract() test below.
 type e2eItem struct {
 	name string
 	data []byte
 }
 
 // buildEncryptedPKG lays out a minimal, fully valid retail PS3 NPDRM PKG:
-// a real 132-byte header followed by an item table, item names, and item
-// data, all encrypted as one continuous AES-CTR stream starting at counter
-// = iv (matching how decryptRegion recomputes the counter for any
-// requested sub-range: AES-CTR is randomly addressable, so encrypting the
-// whole logical stream in one pass here is equivalent to what a real PKG
-// writer/decrypter does region by region). This is what lets the test
-// exercise Extract()'s full item-table parsing, name decryption, and
-// writeItem streaming — not just the pure helpers around it.
+// a header, then the item table, names and data as one AES-CTR stream.
 func buildEncryptedPKG(t *testing.T, items []e2eItem) string {
 	t.Helper()
 
@@ -35,9 +26,6 @@ func buildEncryptedPKG(t *testing.T, items []e2eItem) string {
 		nameSize, itemDataSize uint32
 	}
 
-	// First pass: lay out the item table, then each name, then each data
-	// blob, sequentially within the logical encrypted stream (streamPos 0
-	// is the start of the item table).
 	tableSize := uint32(len(items)) * itemRecordSize
 	cursor := tableSize
 	laid := make([]laidOutItem, len(items))
@@ -52,10 +40,8 @@ func buildEncryptedPKG(t *testing.T, items []e2eItem) string {
 		cursor += laid[i].itemDataSize
 	}
 
-	// decryptRegion always reads whole 16-byte blocks, even for a request
-	// that ends mid-block, so pad the logical stream out to a block boundary
-	// the same way a real PKG's encrypted stream naturally continues past
-	// any single item's exact byte count.
+	// decryptRegion reads whole 16-byte blocks, even for a request that ends
+	// mid-block.
 	paddedLen := (cursor + 15) &^ 15
 	plain := make([]byte, paddedLen)
 	for i, it := range laid {
@@ -64,7 +50,6 @@ func buildEncryptedPKG(t *testing.T, items []e2eItem) string {
 		binary.BigEndian.PutUint32(rec[4:8], it.nameSize)
 		binary.BigEndian.PutUint64(rec[8:16], uint64(it.itemDataOff))
 		binary.BigEndian.PutUint64(rec[16:24], uint64(it.itemDataSize))
-		// flags left 0 (not a directory); trailing 4 bytes unused padding.
 	}
 	for i, it := range items {
 		copy(plain[laid[i].nameOff:], it.name)
@@ -96,13 +81,6 @@ func buildEncryptedPKG(t *testing.T, items []e2eItem) string {
 	return path
 }
 
-// TestExtract_RetailPKG_RoundTrip builds a small but fully encrypted PS3 PKG
-// (PARAM.SFO + one USRDIR file), runs it through the real Extract() pipeline,
-// and checks the decrypted files land on disk with the right content. Unlike
-// the rest of extract_test.go (which only tests pure helpers in isolation),
-// this exercises header parsing, item-table decryption, name decryption, and
-// writeItem's chunked decryption together — the path a real PKG install
-// actually takes.
 func TestExtract_RetailPKG_RoundTrip(t *testing.T) {
 	sfoData := buildSFO(t, map[string]string{
 		"TITLE_ID": "BCUS98114",
@@ -148,9 +126,6 @@ func TestExtract_RetailPKG_RoundTrip(t *testing.T) {
 	}
 }
 
-// TestDiscoverPKGs_RetailPKG confirms DiscoverPKGs (used to build the batch
-// install queue) can probe a real encrypted PKG's header + PARAM.SFO without
-// extracting it.
 func TestDiscoverPKGs_RetailPKG(t *testing.T) {
 	sfoData := buildSFO(t, map[string]string{
 		"TITLE_ID": "BCUS98114",

@@ -52,7 +52,7 @@ type Queue struct {
 	idSeq      atomic.Uint64
 }
 
-// NewQueue builds a queue. emitter may be NoopEmitter{} for headless use.
+// NewQueue builds a queue. emitter may be NoopEmitter{}.
 func NewQueue(net config.Network, libraryDir string, emitter Emitter, act *activity.Sink) *Queue {
 	parallelDownloads := normalizedParallelDownloads(net.ParallelDownloads)
 	retries := normalizedRetries(net.Retries)
@@ -95,10 +95,8 @@ func newHTTPClient(network config.Network) *http.Client {
 		timeout = 15 * time.Second
 	}
 
-	// TimeoutSeconds limits connection setup and response headers, not
-	// the complete response body. Firmware and game packages can take hours to
-	// download; http.Client.Timeout would abort every transfer once this short
-	// request timeout elapsed. The request context still provides cancellation.
+	// TimeoutSeconds bounds only connection setup and response headers, since
+	// a download can take hours.
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = (&net.Dialer{
 		Timeout:   timeout,
@@ -166,8 +164,7 @@ func (q *Queue) List() []Job {
 	return out
 }
 
-// Enqueue registers a job and kicks off its worker goroutine. The caller
-// supplies a parent context (typically the app's startup context).
+// Enqueue registers a job and starts its worker under parent.
 func (q *Queue) Enqueue(parent context.Context, req Request) (string, error) {
 	if req.Update.URL == "" {
 		return "", errors.New("update has no URL")
@@ -292,9 +289,7 @@ func (q *Queue) Resume(id string) error {
 }
 
 // Retry re-queues a failed or canceled job, clearing any partial download.
-// ctx should be the same parent the caller uses for fresh Enqueue calls, so a
-// retried job shares the same cancellation lineage as an original one instead
-// of running detached from the app's lifecycle.
+// ctx should be the parent given to Enqueue.
 func (q *Queue) Retry(ctx context.Context, id string) error {
 	q.mu.Lock()
 	j, ok := q.jobs[id]
@@ -361,7 +356,6 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 			q.activity.InfoWithJob("jobs", fmt.Sprintf("Starting download for %s v%s", j.TitleID, j.Update.Version), j.ID)
 		}
 
-		// --- Download phase ---
 		if !q.downloads.Acquire(ctx) {
 			q.setState(j, StateCanceled, "")
 			return
@@ -388,7 +382,6 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 
 		q.activity.InfoWithJob("jobs", "Download complete", j.ID)
 
-		// --- Verify phase ---
 		select {
 		case q.verifySem <- struct{}{}:
 		case <-ctx.Done():
@@ -433,8 +426,7 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		return
 	}
 
-	// Download + verify are done. Library installation is a separate explicit
-	// application action, never part of the queue.
+	// Installing is never part of the queue.
 	q.setState(j, StateDone, "")
 	q.activity.InfoWithJob("jobs", "Job complete", j.ID)
 }
@@ -629,11 +621,8 @@ type samplePoint struct {
 }
 
 const (
-	// Throughput is computed over a sliding window of samples. Samples are
-	// taken at most every sampleInterval (not on every Write, which at high
-	// throughput would fill the window in milliseconds and make the window
-	// span far less than throughputWindow). With a 1s interval and a 3s
-	// window, MB/s stabilizes within ~3s and stays responsive.
+	// Sampling on every Write would fill the window in milliseconds at high
+	// throughput, so samples are at least sampleInterval apart.
 	maxSamples       = 8
 	sampleInterval   = time.Second
 	throughputWindow = 3 * time.Second
@@ -647,8 +636,6 @@ func (p *progressWriter) Write(b []byte) (int, error) {
 
 	p.job.Downloaded += int64(n)
 
-	// Throttle sampling: only push a new point when enough time has elapsed
-	// since the last one. This keeps the window span meaningful.
 	if len(p.samples) == 0 || now.Sub(p.samples[len(p.samples)-1].ts) >= sampleInterval {
 		p.samples = append(p.samples, samplePoint{ts: now, bytes: p.job.Downloaded})
 		if len(p.samples) > maxSamples {
@@ -768,8 +755,8 @@ func verifySize(path string, expected int64) error {
 	return nil
 }
 
-// verifyFull hashes the entire file and compares to the expected SHA-1.
-// Used for firmware PUPs and PS4/PS5 PKGs. Empty expected = skip check.
+// verifyFull checks the SHA-1 of the whole file; an empty expectedSHA1 skips
+// the check.
 func verifyFull(path, expectedSHA1 string) error {
 	if expectedSHA1 == "" {
 		return nil
@@ -791,8 +778,8 @@ func verifyFull(path, expectedSHA1 string) error {
 	return nil
 }
 
-// verifyPS3 hashes all but the trailing 32 bytes (where Sony stores a digest)
-// and compares to the expected SHA-1 from ver.xml. Empty expected = skip check.
+// verifyPS3 checks the SHA-1 of all but the trailing digest; an empty
+// expectedSHA1 skips the check.
 func verifyPS3(path, expectedSHA1 string) error {
 	f, err := os.Open(path)
 	if err != nil {

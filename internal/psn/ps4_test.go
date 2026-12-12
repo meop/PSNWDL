@@ -11,9 +11,6 @@ import (
 	"PSNWDL/internal/activity"
 )
 
-// validPS4VerXML is a synthetic fixture mirroring the PS4 titlepatch XML
-// shape.  The PS4 XML omits <paramsfo> and uses manifest_url instead of url
-// for the download path; ps4_system_ver names the required system firmware.
 const validPS4VerXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <titlepatch status="OK" titleid="CUSA00001">
   <tag name="00_00_00">
@@ -39,11 +36,9 @@ func TestParsePS4VerXML_Valid(t *testing.T) {
 	if got.Updates[0].Size != 204800 {
 		t.Errorf("Updates[0].Size = %d, want 204800", got.Updates[0].Size)
 	}
-	// First package has manifest_url only — should be surfaced as URL.
 	if got.Updates[0].URL != "https://example.com/manifest1.json" {
 		t.Errorf("Updates[0].URL = %q, want manifest url", got.Updates[0].URL)
 	}
-	// Second package has a direct url attribute — should be preferred.
 	if got.Updates[1].URL != "https://example.com/CUSA00001-v01.03.pkg" {
 		t.Errorf("Updates[1].URL = %q, want direct pkg url", got.Updates[1].URL)
 	}
@@ -104,10 +99,7 @@ func TestParsePS4Manifest(t *testing.T) {
 	}
 }
 
-// TestPS4HMAC verifies that the HMAC-SHA256 computation for a known title ID
-// produces the exact digest PySN would generate.
-//
-// Expected value confirmed by running PySN's logic (hmac.new(key, b"np_CUSA00001", sha256).hexdigest()):
+// hmac.new(key, b"np_CUSA00001", sha256).hexdigest()
 const wantPS4HMAC = "1123f23c1f00810a5e43fcb409ada7823bc5ad21b357817e314b6c4832cf6f9f"
 
 func TestPS4HMAC_KnownValue(t *testing.T) {
@@ -117,10 +109,6 @@ func TestPS4HMAC_KnownValue(t *testing.T) {
 	}
 }
 
-// TestLookupPS4TreatsEmptyResponsesAsNoUpdates mirrors PS3's equivalent test:
-// a title with no published updates must resolve successfully with zero
-// Updates, not as an error, regardless of whether Sony signals that via an
-// empty 200 body, a 204, or a 404.
 func TestLookupPS4TreatsEmptyResponsesAsNoUpdates(t *testing.T) {
 	for _, status := range []int{http.StatusOK, http.StatusNoContent, http.StatusNotFound} {
 		t.Run(http.StatusText(status), func(t *testing.T) {

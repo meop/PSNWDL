@@ -7,10 +7,8 @@ import (
 	"testing"
 )
 
-// buildVerifyPKG creates a temp file representing a PKG with a known body
-// and writes the SHA-1 of the body as the trailing 20-byte digest (followed
-// by 12 zero bytes to make the full 32-byte trailer).
-// If zeroDigest is true, the 20-byte stored digest is all zeros (homebrew).
+// buildVerifyPKG writes body and a trailer holding its SHA-1, or a zero
+// digest when zeroDigest is true.
 func buildVerifyPKG(t *testing.T, body []byte, zeroDigest bool) string {
 	t.Helper()
 
@@ -24,7 +22,6 @@ func buildVerifyPKG(t *testing.T, body []byte, zeroDigest bool) string {
 		t.Fatal(err)
 	}
 
-	// The trailer is 32 bytes: 20-byte SHA-1 + 12 padding bytes.
 	trailer := make([]byte, packageDigestSize)
 	if !zeroDigest {
 		sum := sha1.Sum(body) // #nosec G401
@@ -48,7 +45,7 @@ func TestVerify_ValidDigest(t *testing.T) {
 
 func TestVerify_HomebrewZeroDigest(t *testing.T) {
 	body := make([]byte, 256)
-	binary.BigEndian.PutUint32(body, 0xDEADBEEF) // some non-zero content
+	binary.BigEndian.PutUint32(body, 0xDEADBEEF)
 	path := buildVerifyPKG(t, body, true)
 
 	if err := Verify(path); err != nil {
@@ -60,7 +57,6 @@ func TestVerify_CorruptedBody(t *testing.T) {
 	body := []byte("original PKG body content")
 	path := buildVerifyPKG(t, body, false)
 
-	// Corrupt the first byte of the body.
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		t.Fatal(err)

@@ -12,9 +12,7 @@ export class Config {
     "ui": UI;
 
     /**
-     * HomeDir is not stored in config.toml; it is populated in-memory at load
-     * so the UI can show resolved absolute paths (e.g. C:\Users\you\.psnwdl\…)
-     * instead of the literal ~/ the frontend used to fall back to.
+     * HomeDir is not stored in config.toml; it is set at load.
      */
     "home_dir": string;
 

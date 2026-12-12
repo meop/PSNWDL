@@ -31,10 +31,8 @@ type FirmwareList struct {
 }
 
 // firmwareRegions is the set of region codes Sony supports for firmware
-// distribution. Mirrored from PySN.py's supported region list.
+// distribution.
 var firmwareRegions = []string{"us", "eu", "jp", "kr", "uk", "mx", "au", "sa", "tw", "ru", "cn", "br"}
-
-// ---- PS3 firmware (TXT format) ----
 
 const ps3FirmwareEndpoint = "https://f%s01.ps3.update.playstation.net/update/ps3/list/%s/ps3-updatelist.txt"
 
@@ -51,7 +49,6 @@ func (c *Client) LookupPS3Firmware(ctx context.Context) (*FirmwareList, error) {
 	}
 	for _, result := range results {
 		if result.err != nil {
-			// A region being unavailable is expected — skip and continue.
 			c.activity.Warnf("psn", "PS3 firmware %s: unreachable (%v)", result.region, result.err)
 			continue
 		}
@@ -89,14 +86,8 @@ func (c *Client) fetchPS3FirmwareTXT(ctx context.Context, url, region string) ([
 	return entries, nil
 }
 
-// parsePS3FirmwareTXT parses the semicolon-delimited ps3-updatelist.txt.
-// The format is a run of key=value tokens separated by semicolons.  Relevant
-// tokens (mirrored from PySN.py):
-//
-//	CompatibleSystemSoftwareVersion=XX.XX or SystemSoftwareVersion=X.XXXX
-//	SystemSoftwarePackageUrl=https://… or CDN=http://.../PS3UPDAT.PUP
-//
-// SHA-1 is not published in this file; size must be resolved by a HEAD/GET.
+// parsePS3FirmwareTXT parses ps3-updatelist.txt, lines of semicolon-separated
+// key=value tokens. It publishes no SHA-1 or size.
 func parsePS3FirmwareTXT(body []byte, region string) ([]FirmwareEntry, error) {
 	var entries []FirmwareEntry
 
@@ -106,8 +97,6 @@ func parsePS3FirmwareTXT(body []byte, region string) ([]FirmwareEntry, error) {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		// Each "record" is a semicolon-separated list of key=value pairs on
-		// one logical line (PySN splits on ';' then inspects each token).
 		tokens := strings.Split(line, ";")
 
 		var ver, dlURL string
@@ -115,8 +104,6 @@ func parsePS3FirmwareTXT(body []byte, region string) ([]FirmwareEntry, error) {
 			tok = strings.TrimSpace(tok)
 			if strings.HasPrefix(tok, "CompatibleSystemSoftwareVersion=") {
 				ver = strings.TrimPrefix(tok, "CompatibleSystemSoftwareVersion=")
-				// Sony stores the version as a 4-digit integer, e.g. "0490"
-				// meaning 4.90.  Normalise to "X.XX" display form.
 				ver = normalisePS3Version(ver)
 			}
 			if strings.HasPrefix(tok, "SystemSoftwareVersion=") {
@@ -148,9 +135,8 @@ func parsePS3FirmwareTXT(body []byte, region string) ([]FirmwareEntry, error) {
 	return entries, scanner.Err()
 }
 
-// normalisePS3Version converts Sony's raw 4-digit version token to a
-// human-readable "X.XX" string (e.g. "0490" → "4.90", "0355" → "3.55").
-// If the token is not in the expected 4-digit form it is returned as-is.
+// normalisePS3Version converts Sony's version token to "X.XX" form, e.g.
+// "0490" to "4.90", and returns any other form as-is.
 func normalisePS3Version(raw string) string {
 	raw = strings.TrimSpace(raw)
 	raw = strings.TrimSuffix(raw, "-")
@@ -162,7 +148,6 @@ func normalisePS3Version(raw string) string {
 		return raw
 	}
 	if len(raw) == 4 {
-		// Drop the leading zero and insert a decimal after the first significant digit.
 		trimmed := strings.TrimLeft(raw, "0")
 		if len(trimmed) == 3 {
 			return trimmed[:1] + "." + trimmed[1:]
@@ -173,8 +158,6 @@ func normalisePS3Version(raw string) string {
 	}
 	return raw
 }
-
-// ---- PS4 firmware (XML format) ----
 
 const ps4FirmwareEndpoint = "https://f%s01.ps4.update.playstation.net/update/ps4/list/%s/ps4-updatelist.xml"
 
@@ -194,9 +177,8 @@ func (c *Client) LookupVitaFirmware(ctx context.Context) (*FirmwareList, error) 
 	return c.lookupXMLFirmware(ctx, "ps_vita", vitaFirmwareEndpoint, "")
 }
 
-// lookupXMLFirmware is the shared PS4/PS5/Vita fan-out. Activity console
-// narrates the fan-out. token is empty for PS4/Vita; PS5 embeds its
-// obfuscation token into the endpoint.
+// lookupXMLFirmware is the shared PS4/PS5/Vita fan-out. token is empty except
+// for PS5.
 func (c *Client) lookupXMLFirmware(ctx context.Context, console, endpoint, token string) (*FirmwareList, error) {
 	list := &FirmwareList{Console: console}
 	c.activity.Infof("psn", "%s firmware: fanning out across %d regions", console, len(firmwareRegions))
@@ -270,7 +252,7 @@ func sortFirmwareEntries(entries []FirmwareEntry) {
 	})
 }
 
-// pluralY returns "y" for a count of 1, else "ies" — for "entry/entries".
+// pluralY returns the ending of "entry/entries" for n.
 func pluralY(n int) string {
 	if n == 1 {
 		return "y"
@@ -278,22 +260,13 @@ func pluralY(n int) string {
 	return "ies"
 }
 
-// ---- PS5 firmware (XML format with obfuscation token) ----
-
-// PS5 firmware URL embeds the fixed obfuscation token (defined in ps5.go).
-// Pattern: http://f{region}01.ps5.update.playstation.net/update/ps5/official/{token}/list/{region}/updatelist.xml
 const ps5FirmwareEndpoint = "http://f%s01.ps5.update.playstation.net/update/ps5/official/%s/list/%s/updatelist.xml"
-
-// ---- PSVita firmware (XML format) ----
 
 const vitaFirmwareEndpoint = "https://f%s01.psp2.update.playstation.net/update/psp2/list/%s/psp2-updatelist.xml"
 
-// ---- Shared XML firmware parser ----
-
-// firmwareUpdateList is the root element shared by PS4, PS5, and PSVita
-// firmware XML responses. Sony uses different child shapes:
-// PS4/PS5 put downloadable images under <system_pup> and <recovery_pup>;
-// Vita uses <version> plus <recovery spkg_type="systemdata|preinst">.
+// fwUpdateDataList is the root of PS4, PS5 and PSVita firmware XML. PS4/PS5
+// put images under <system_pup> and <recovery_pup>; Vita uses <version> and
+// <recovery spkg_type="systemdata|preinst">.
 type fwUpdateDataList struct {
 	XMLName xml.Name   `xml:"update_data_list"`
 	Regions []fwRegion `xml:"region"`
@@ -403,7 +376,6 @@ func (c *Client) contentLength(ctx context.Context, url string) int64 {
 }
 
 // parseFirmwareXML parses a PS4/PS5/PSVita firmware XML document.
-// The URL text may have trailing whitespace; it is trimmed.
 func parseFirmwareXML(body []byte, region string) ([]FirmwareEntry, error) {
 	if len(body) == 0 {
 		return nil, nil
@@ -483,8 +455,8 @@ func firmwareVersionLabel(pup fwSystemPUP) string {
 	if label == "" {
 		return ""
 	}
-	// PS5 labels are long build strings. PySN shortens them to the user-facing
-	// release token, e.g. 26.04-13.40.00.02-... -> 26.04-13.40.00.
+	// PS5 labels are long build strings, shown as their release token, e.g.
+	// 26.04-13.40.00.02-... -> 26.04-13.40.00.
 	parts := strings.Split(label, "-")
 	if len(parts) >= 2 && strings.Count(parts[1], ".") >= 2 {
 		v := strings.Split(parts[1], ".")

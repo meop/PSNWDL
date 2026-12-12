@@ -91,8 +91,6 @@ func TestNamedTargetSeesOnlyItsFile(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "config.yml"), "other")
 	expectQuiet(t, changes)
 
-	// Editors and RPCS3 save by writing a temporary file and renaming it over
-	// the original.
 	writeFile(t, filepath.Join(dir, "games.yml.tmp"), "BLUS00001: /games/a\n")
 	if err := os.Rename(filepath.Join(dir, "games.yml.tmp"), filepath.Join(dir, "games.yml")); err != nil {
 		t.Fatal(err)
@@ -108,8 +106,6 @@ func TestDepthLimitsWatchedLevels(t *testing.T) {
 	}
 	changes := startWatcher(t, Target{Kind: "hdd0", Root: root, Depth: 1})
 
-	// Installing a game writes thousands of files under USRDIR; none of them
-	// is reported, nor the writes Windows reports on their directories.
 	writeFile(t, filepath.Join(deep, "EBOOT.BIN"), "deep")
 	expectQuiet(t, changes)
 
@@ -156,8 +152,6 @@ func TestLevelBelow(t *testing.T) {
 	}
 }
 
-// Set and Close must not wait on fsnotify while events are arriving: they
-// once deadlocked with the goroutine receiving those events.
 func TestSetWhileEventsArriveDoesNotDeadlock(t *testing.T) {
 	root := t.TempDir()
 	w, err := New(testDelay, func(string) {})

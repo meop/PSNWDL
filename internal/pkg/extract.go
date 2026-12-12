@@ -9,16 +9,14 @@ import (
 	"strings"
 )
 
-// itemRecordSize is the size of each item table entry (ITEM_RECORD_SIZE in PyKG).
+// itemRecordSize is the size of each item table entry.
 const itemRecordSize = 0x20
 
-// flagDir marks a PKG item as a directory (FLAG_DIR in PyKG).
+// flagDir marks a PKG item as a directory.
 const flagDir = 0x04
 
-// chunkSize is the streaming chunk size for decryption writes.
 const chunkSize = 512 * 1024
 
-// pkgItem mirrors the fields unpacked by PyKG's ITEM_FMT (">IIQQII").
 type pkgItem struct {
 	nameOff      uint32
 	nameSize     uint32
@@ -28,7 +26,6 @@ type pkgItem struct {
 }
 
 // Extract decrypts and extracts a PS3 NPDRM PKG into destBase/<TITLE_ID>/.
-// Returns the parsed SFO info on success.
 func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 	f, err := os.Open(pkgPath)
 	if err != nil {
@@ -41,7 +38,6 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 		return nil, fmt.Errorf("read header: %w", err)
 	}
 
-	// Decrypt item table (starts at stream position 0, relative to dataOffset).
 	tableRaw, err := decryptRegion(f, hdr, 0, uint32(hdr.itemCount)*itemRecordSize)
 	if err != nil {
 		return nil, fmt.Errorf("decrypt item table: %w", err)
@@ -50,7 +46,7 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 	items := make([]pkgItem, hdr.itemCount)
 	for i := uint32(0); i < hdr.itemCount; i++ {
 		rec := tableRaw[i*itemRecordSize : (i+1)*itemRecordSize]
-		// ITEM_FMT = ">IIQQII" : nameOff[4] nameSize[4] itemDataOff[8] itemDataSize[8] flags[4] _[4]
+		// nameOff[4] nameSize[4] itemDataOff[8] itemDataSize[8] flags[4] _[4]
 		items[i] = pkgItem{
 			nameOff:      binary.BigEndian.Uint32(rec[0:4]),
 			nameSize:     binary.BigEndian.Uint32(rec[4:8]),
@@ -60,13 +56,12 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 		}
 	}
 
-	// Resolve SFO: find PARAM.SFO among items (mirrors find_title_id_and_version).
 	sfo, err := findSFO(f, hdr, items)
 	if err != nil {
 		return nil, fmt.Errorf("find PARAM.SFO: %w", err)
 	}
 
-	// Decrypt all item names up front (mirrors PyKG's raw_names list).
+	// All names are needed up front to tell whether this is a path PKG.
 	rawNames := make([]string, hdr.itemCount)
 	for i, it := range items {
 		if it.nameSize == 0 {
@@ -77,7 +72,6 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 		if err != nil {
 			return nil, fmt.Errorf("decrypt item name[%d]: %w", i, err)
 		}
-		// Strip null terminator.
 		n := len(nameBytes)
 		for n > 0 && nameBytes[n-1] == 0 {
 			n--
@@ -85,7 +79,6 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 		rawNames[i] = string(nameBytes[:n])
 	}
 
-	// Detect path-traversal PKG (mirrors is_path_pkg).
 	pathPKG := isPathPKG(rawNames)
 
 	destRoot := filepath.Clean(destBase)
@@ -102,10 +95,9 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 		if pathPKG {
 			dest = resolvePathPKGDest(name, destRoot)
 			if dest == "" {
-				continue // unsafe path — skip silently (mirrors PyKG)
+				continue
 			}
 		} else {
-			// Normal PKG: strip leading slashes and backslashes, place under TITLE_ID.
 			dest = resolveNormalPKGDest(name, destRoot, sfo.TitleID)
 			if dest == "" {
 				continue
@@ -113,7 +105,6 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 		}
 
 		if isDir {
-			// If a file exists where a directory should be, remove it first.
 			if fi, err := os.Lstat(dest); err == nil && !fi.IsDir() {
 				if err := os.Remove(dest); err != nil {
 					return nil, fmt.Errorf("remove file blocking dir %q: %w", dest, err)
@@ -123,7 +114,6 @@ func Extract(pkgPath, destBase string) (*SFOInfo, error) {
 				return nil, fmt.Errorf("mkdir %q: %w", dest, err)
 			}
 		} else {
-			// Ensure parent directory exists.
 			parent := filepath.Dir(dest)
 			if fi, err := os.Lstat(parent); err == nil && !fi.IsDir() {
 				if err := os.Remove(parent); err != nil {
@@ -173,7 +163,6 @@ func writeItem(f *os.File, hdr *header, it pkgItem, dest string) error {
 }
 
 // findSFO locates and parses PARAM.SFO from the PKG item list.
-// Mirrors PyKG's find_title_id_and_version().
 func findSFO(f *os.File, hdr *header, items []pkgItem) (*SFOInfo, error) {
 	for _, it := range items {
 		if it.nameSize == 0 || it.itemDataSize == 0 {
@@ -190,7 +179,6 @@ func findSFO(f *os.File, hdr *header, items []pkgItem) (*SFOInfo, error) {
 		name := string(nameBytes[:n])
 
 		if strings.HasSuffix(strings.ToUpper(name), "PARAM.SFO") {
-			// Read the entire SFO data item.
 			if it.itemDataSize > 4*1024*1024 {
 				return nil, fmt.Errorf("PARAM.SFO suspiciously large (%d bytes)", it.itemDataSize)
 			}
@@ -204,8 +192,8 @@ func findSFO(f *os.File, hdr *header, items []pkgItem) (*SFOInfo, error) {
 	return nil, fmt.Errorf("PARAM.SFO not found in PKG")
 }
 
-// readFullItem decrypts an entire item into a single byte slice.
-// Used for small items like PARAM.SFO.
+// readFullItem decrypts an entire item into memory, so it is only for small
+// items.
 func readFullItem(f *os.File, hdr *header, it pkgItem) ([]byte, error) {
 	buf := make([]byte, 0, it.itemDataSize)
 	written := uint64(0)
@@ -227,14 +215,13 @@ func readFullItem(f *os.File, hdr *header, it pkgItem) ([]byte, error) {
 	return buf, nil
 }
 
-// isPathPKG returns true when any item name starts with "../" or "..\",
-// indicating a path-traversal PKG. Mirrors PyKG's is_path_pkg().
+// isPathPKG reports whether any item name starts with "../" or "..\".
 func isPathPKG(names []string) bool {
 	for _, n := range names {
 		if strings.HasPrefix(n, "../") || strings.HasPrefix(n, `..\ `) {
 			return true
 		}
-		// Also catch Windows-style separators: "..\" (backslash without trailing space).
+		// "..\" without the trailing space the check above requires.
 		if len(n) >= 3 && n[0] == '.' && n[1] == '.' && n[2] == '\\' {
 			return true
 		}
@@ -242,9 +229,8 @@ func isPathPKG(names []string) bool {
 	return false
 }
 
-// resolvePathPKGDest safely resolves a path-traversal item name into an
-// absolute destination path. Returns "" for any name that would escape
-// destRoot. Mirrors PyKG's resolve_path_pkg_dest().
+// resolvePathPKGDest resolves a path PKG item name under destRoot, or returns
+// "" for a name that would escape it.
 func resolvePathPKGDest(rawName, destRoot string) string {
 	name := strings.ReplaceAll(rawName, "\\", "/")
 	parts := strings.Split(name, "/")
@@ -267,7 +253,6 @@ func resolvePathPKGDest(rawName, destRoot string) string {
 		return ""
 	}
 
-	// Build the candidate path.
 	elems := make([]string, len(resolved)+1)
 	elems[0] = destRoot
 	copy(elems[1:], resolved)
@@ -280,9 +265,8 @@ func resolvePathPKGDest(rawName, destRoot string) string {
 	return candidate
 }
 
-// resolveNormalPKGDest confines ordinary PKG entries to
-// destRoot/<TITLE_ID>. Malformed SFO title IDs and embedded traversal segments
-// must never redirect extraction outside destRoot.
+// resolveNormalPKGDest confines ordinary PKG entries to destRoot/<TITLE_ID>,
+// even with a malformed title ID or traversal segments in the name.
 func resolveNormalPKGDest(rawName, destRoot, titleID string) string {
 	name := strings.ReplaceAll(rawName, "\\", "/")
 	name = strings.TrimLeft(name, "/")
@@ -310,7 +294,6 @@ func pathWithin(root, candidate string) bool {
 	if err != nil {
 		return false
 	}
-	// filepath.Rel returns an error or a ".." prefix if abs is outside root.
 	rel, err := filepath.Rel(absRoot, abs)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
 		return false
@@ -318,8 +301,7 @@ func pathWithin(root, candidate string) bool {
 	return true
 }
 
-// DiscoveredPKG carries the metadata about a single PKG found on disk,
-// used by OrderForBatchInstall to establish the safe extraction sequence.
+// DiscoveredPKG is a PKG found on disk and its metadata.
 type DiscoveredPKG struct {
 	Path    string
 	TitleID string
@@ -327,7 +309,6 @@ type DiscoveredPKG struct {
 	Title   string
 }
 
-// pkgEntry pairs a DiscoveredPKG with its parsed version tuple for sorting.
 type pkgEntry struct {
 	pkg DiscoveredPKG
 	ver [2]int
@@ -336,25 +317,14 @@ type pkgEntry struct {
 // OrderForBatchInstall groups PKGs by TITLE_ID and sorts each group by
 // version ascending, then returns them as groups in TITLE_ID order.
 //
-// This mirrors the ordering logic in PyKG's worker_fn:
-//
-//	groups = defaultdict(list)
-//	for each pkg: groups[tid].append(...)
-//	for tid in groups: groups[tid].sort(key=lambda x: x[2])   # sort by parsed version
-//	for tid in sorted(groups.keys()):
-//	    for pkg in groups[tid]: ordered_pkgs.append(pkg)
-//
-// The "skip remaining versions of a title if any earlier one failed" invariant
-// is load-bearing: lower versions must be installed before higher ones.
-// Callers should iterate each inner slice in order and skip the entire group
-// on the first failure — that is the correct PS3 install ordering.
+// Lower versions must be installed before higher ones, so a group is
+// installed in order and the rest of it skipped after the first failure.
 func OrderForBatchInstall(pkgs []DiscoveredPKG) [][]DiscoveredPKG {
 	groups := make(map[string][]pkgEntry)
 	for _, p := range pkgs {
 		groups[p.TitleID] = append(groups[p.TitleID], pkgEntry{pkg: p, ver: parseVersion(p.AppVer)})
 	}
 
-	// Collect and sort title IDs (matches Python's sorted(groups.keys())).
 	tids := make([]string, 0, len(groups))
 	for tid := range groups {
 		tids = append(tids, tid)
@@ -364,7 +334,6 @@ func OrderForBatchInstall(pkgs []DiscoveredPKG) [][]DiscoveredPKG {
 	result := make([][]DiscoveredPKG, 0, len(tids))
 	for _, tid := range tids {
 		grp := groups[tid]
-		// Sort by version ascending (matches Python's groups[tid].sort(key=lambda x: x[2])).
 		sortPkgEntries(grp)
 		out := make([]DiscoveredPKG, len(grp))
 		for i, e := range grp {
@@ -375,7 +344,7 @@ func OrderForBatchInstall(pkgs []DiscoveredPKG) [][]DiscoveredPKG {
 	return result
 }
 
-// sortPkgEntries sorts a slice of pkgEntry by version ascending (insertion sort).
+// sortPkgEntries sorts grp by version, ascending.
 func sortPkgEntries(grp []pkgEntry) {
 	for i := 1; i < len(grp); i++ {
 		for j := i; j > 0; j-- {
@@ -389,14 +358,9 @@ func sortPkgEntries(grp []pkgEntry) {
 	}
 }
 
-// DiscoverPKGs walks `root` and discovers all *.pkg files, reading their
-// headers + PARAM.SFO to extract TitleID/AppVer/Title.
-//
-// Each file is opened once and only its (small) header + PARAM.SFO item are
-// decrypted — it is never slurped into memory, so this is safe for multi-GB
-// PKGs. Files that are not valid PS3 NPDRM PKGs are skipped with a per-file
-// error surfaced to the caller via the returned aggregate error, rather than
-// aborting the whole walk (one bad/unrelated .pkg shouldn't hide the rest).
+// DiscoverPKGs reads the PARAM.SFO of every *.pkg under root, decrypting only
+// each header and SFO item since PKGs can be several GB. Unreadable files are
+// skipped and reported together in the returned error.
 func DiscoverPKGs(root string) ([]DiscoveredPKG, error) {
 	var out []DiscoveredPKG
 	var skipped []string
@@ -430,18 +394,14 @@ func DiscoverPKGs(root string) ([]DiscoveredPKG, error) {
 	if err != nil {
 		return out, err
 	}
-	// Don't fail the whole discovery if some .pkg files were unreadable, but
-	// surface it so the caller can log it.
 	if len(skipped) > 0 {
 		return out, fmt.Errorf("skipped %d unreadable pkg(s): %s", len(skipped), strings.Join(skipped, "; "))
 	}
 	return out, nil
 }
 
-// probeSFO opens a PS3 NPDRM PKG and returns just the PARAM.SFO metadata,
-// reusing the same header/decrypt/findSFO path as Extract (so it is correct
-// for real PS3 PKGs). It reads only the header + PARAM.SFO item, not the
-// whole file.
+// probeSFO returns the PARAM.SFO metadata of a PS3 NPDRM PKG, reading only
+// its header and SFO item.
 func probeSFO(pkgPath string) (*SFOInfo, error) {
 	f, err := os.Open(pkgPath)
 	if err != nil {
@@ -454,7 +414,6 @@ func probeSFO(pkgPath string) (*SFOInfo, error) {
 		return nil, fmt.Errorf("read header: %w", err)
 	}
 
-	// Decrypt just the item table to locate PARAM.SFO, same as Extract does.
 	tableRaw, err := decryptRegion(f, hdr, 0, uint32(hdr.itemCount)*itemRecordSize)
 	if err != nil {
 		return nil, fmt.Errorf("decrypt item table: %w", err)
@@ -479,7 +438,6 @@ func probeSFO(pkgPath string) (*SFOInfo, error) {
 }
 
 // parseVersion converts a version string like "01.05" into a comparable [2]int.
-// Mirrors PyKG's parse_version().
 func parseVersion(v string) [2]int {
 	v = strings.TrimSpace(v)
 	parts := strings.SplitN(v, ".", 2)
@@ -501,8 +459,6 @@ func parseVersion(v string) [2]int {
 	return out
 }
 
-// sortStrings sorts a string slice in place (ascending), using a simple
-// insertion sort — kept stdlib-only.
 func sortStrings(ss []string) {
 	for i := 1; i < len(ss); i++ {
 		for j := i; j > 0 && ss[j] < ss[j-1]; j-- {

@@ -11,8 +11,6 @@ import (
 	"PSNWDL/internal/activity"
 )
 
-// validVitaVerXML is a synthetic fixture mirroring the PSVita titlepatch XML
-// shape.  Vita uses psp2_system_ver and has no <paramsfo> child.
 const validVitaVerXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <titlepatch status="OK" titleid="PCSA00001">
   <tag name="00_00_00">
@@ -73,10 +71,7 @@ func TestParseVitaVerXML_Malformed(t *testing.T) {
 	}
 }
 
-// TestVitaHMAC_KnownValue verifies the HMAC-SHA256 digest for a known Vita
-// title ID matches what PySN would produce.
-//
-// Expected value confirmed by running PySN's logic (hmac.new(key, b"np_PCSA00001", sha256).hexdigest()):
+// hmac.new(key, b"np_PCSA00001", sha256).hexdigest()
 const wantVitaHMAC = "6aa1b35f0e0a7992922d288c0a21f010875f32972994c977dd97cd9878a329e3"
 
 func TestVitaHMAC_KnownValue(t *testing.T) {
@@ -86,9 +81,6 @@ func TestVitaHMAC_KnownValue(t *testing.T) {
 	}
 }
 
-// TestLookupVitaTreatsEmptyResponsesAsNoUpdates mirrors PS3's equivalent
-// test: a title with no published updates must resolve successfully with
-// zero Updates, not as an error.
 func TestLookupVitaTreatsEmptyResponsesAsNoUpdates(t *testing.T) {
 	for _, status := range []int{http.StatusOK, http.StatusNoContent, http.StatusNotFound} {
 		t.Run(http.StatusText(status), func(t *testing.T) {

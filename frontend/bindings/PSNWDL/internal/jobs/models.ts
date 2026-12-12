@@ -10,7 +10,7 @@ import { Create as $Create } from "@wailsio/runtime";
 import * as psn$0 from "../psn/models.js";
 
 /**
- * Job is a single download+verify unit; there is no auto-install chain.
+ * Job is a single download+verify unit.
  */
 export class Job {
     "id": string;
@@ -87,7 +87,7 @@ export enum JobState {
 };
 
 /**
- * Request is the frontend-facing payload to enqueue a job.
+ * Request is the payload to enqueue a job.
  */
 export class Request {
     "title_id": string;

@@ -109,8 +109,6 @@ func TestSaveConfigPersistsEverySetting(t *testing.T) {
 	}
 }
 
-// A stored RPCS3 path that no longer exists (RPCS3 moved or uninstalled) must
-// not block fixing the other path or saving unrelated settings.
 func TestSaveConfigSucceedsWithStaleStoredRPCS3Paths(t *testing.T) {
 	gone := filepath.Join(t.TempDir(), "gone")
 	app, cfgPath := startTestApp(t, "[rpcs3]\n"+
@@ -168,8 +166,6 @@ func TestSaveConfigRejectsInvalidChangedPaths(t *testing.T) {
 	}
 }
 
-// An edit to config.toml made outside the app is applied like a save from
-// Settings; the app's own saves change nothing further.
 func TestEditedConfigFileIsApplied(t *testing.T) {
 	app, cfgPath := startTestApp(t, "")
 	libraryDir := filepath.Join(t.TempDir(), "library")

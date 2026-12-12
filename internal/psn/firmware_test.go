@@ -4,13 +4,9 @@ import (
 	"testing"
 )
 
-// ---- PS3 firmware TXT parser tests ----
-
 const validPS3FirmwareTXT = `# REGION us
 SystemSoftwarePackageUrl=https://example.com/ps3-updatelist-us.pkg;CompatibleSystemSoftwareVersion=0490;SystemSoftwarePackageUrl=https://example.com/PS3UPDAT.PUP;CompatibleSystemSoftwareVersion=0490`
 
-// simplePS3FirmwareTXT uses a cleaner single-record format to test the core
-// parsing path without relying on multi-token edge cases.
 const simplePS3FirmwareTXT = `CompatibleSystemSoftwareVersion=0490;SystemSoftwarePackageUrl=https://example.com/PS3UPDAT.PUP`
 
 const currentPS3FirmwareTXT = `# US
@@ -86,8 +82,6 @@ func TestNormalisePS3Version(t *testing.T) {
 		}
 	}
 }
-
-// ---- PS4 / PS5 / Vita firmware XML parser tests ----
 
 const validPS4FirmwareXML = `<?xml version="1.0"?>
 <update_data_list>
@@ -205,8 +199,6 @@ func TestParseFirmwareXML_Malformed(t *testing.T) {
 	}
 }
 
-// TestPS5FirmwareToken confirms the token constant has not been accidentally
-// altered — it is load-bearing in the PS5 URL path.
 func TestPS5FirmwareToken(t *testing.T) {
 	const want = "tJMRE80IbXnE9YuG0jzTXgKEjIMoabr6"
 	if ps5FirmwareToken != want {
@@ -214,8 +206,6 @@ func TestPS5FirmwareToken(t *testing.T) {
 	}
 }
 
-// TestFirmwareRegions verifies the region list is populated and includes the
-// primary regions used by Sony.
 func TestFirmwareRegions(t *testing.T) {
 	required := []string{"us", "eu", "jp"}
 	regionSet := make(map[string]struct{}, len(firmwareRegions))

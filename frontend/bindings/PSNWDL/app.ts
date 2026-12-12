@@ -109,10 +109,8 @@ export function ListJobs(): $CancellablePromise<jobs$0.Job[]> {
 }
 
 /**
- * ListRPCS3Library parses the configured (or auto-detected) games.yml and
- * returns one entry per registered title. Returns an empty list when no
- * path is configured/found, with an error message in the second return so
- * the frontend can render the appropriate empty state.
+ * ListRPCS3Library returns one entry per title in the configured (or
+ * detected) games.yml, or an empty list and an error when there is none.
  */
 export function ListRPCS3Library(): $CancellablePromise<rpcs3$0.Entry[]> {
     return $Call.ByID(2767185793).then(($result: any) => {
@@ -121,9 +119,8 @@ export function ListRPCS3Library(): $CancellablePromise<rpcs3$0.Entry[]> {
 }
 
 /**
- * LocalTitlesPS3 reads the part of each Emulator row that comes from local
- * files only (its name and whether its install folder exists), so a change on
- * disk can refresh rows without asking the server again.
+ * LocalTitlesPS3 reads the parts of each Emulator row that come from local
+ * files only: its name and whether its install folder exists.
  */
 export function LocalTitlesPS3(entries: rpcs3$0.Entry[]): $CancellablePromise<library$0.LocalTitle[]> {
     return $Call.ByID(1836018475, entries).then(($result: any) => {
@@ -132,10 +129,7 @@ export function LocalTitlesPS3(entries: rpcs3$0.Entry[]): $CancellablePromise<li
 }
 
 /**
- * OpenFolder opens the given directory in the system's file manager.
- * Cross-platform: Explorer on Windows, `open` on macOS, `xdg-open` on Linux.
- * `path` may start with ~ (expanded against the user home dir). If the path
- * does not exist the OS file manager will surface its own error.
+ * OpenFolder opens path, which may start with ~, in the system's file manager.
  */
 export function OpenFolder(path: string): $CancellablePromise<void> {
     return $Call.ByID(3894305329, path);
@@ -165,8 +159,7 @@ export function PickGamesYML(defaultDirectory: string): $CancellablePromise<stri
 }
 
 /**
- * ReconcileTitlePS3 resolves one already-parsed RPCS3 row so the frontend can
- * publish the local games.yml list immediately and fill server state per row.
+ * ReconcileTitlePS3 resolves the server state of one already-parsed RPCS3 row.
  */
 export function ReconcileTitlePS3(entry: rpcs3$0.Entry): $CancellablePromise<library$0.Row> {
     return $Call.ByID(566170611, entry).then(($result: any) => {

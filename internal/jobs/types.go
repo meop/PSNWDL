@@ -25,7 +25,7 @@ const (
 	KindFirmware           = "firmware"
 )
 
-// Job is a single download+verify unit; there is no auto-install chain.
+// Job is a single download+verify unit.
 type Job struct {
 	ID           string     `json:"id"`
 	TitleID      string     `json:"title_id"`
@@ -45,7 +45,7 @@ type Job struct {
 	MaxAttempts  int        `json:"max_attempts,omitempty"`
 }
 
-// Request is the frontend-facing payload to enqueue a job.
+// Request is the payload to enqueue a job.
 type Request struct {
 	TitleID      string     `json:"title_id"`
 	TitleName    string     `json:"title_name,omitempty"`
@@ -62,8 +62,7 @@ const (
 	EventJobState    = "job:state"
 )
 
-// Emitter is the abstraction over Wails runtime event emission. Tests inject
-// a recording emitter; production wraps wails runtime.
+// Emitter emits Wails runtime events.
 type Emitter interface {
 	Emit(event string, data any)
 }

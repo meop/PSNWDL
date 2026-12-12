@@ -6,11 +6,8 @@
 import { Create as $Create } from "@wailsio/runtime";
 
 /**
- * Entry is one line in the activity console. Ts is an RFC3339 timestamp
- * string rather than time.Time so the Wails TS model generator produces a
- * clean `string` (the generator has no mapping for time.Time and logs a
- * noisy "Not found: time.Time" on every run). The frontend parses it with
- * `new Date(ts)`, which handles RFC3339 fine.
+ * Entry is one line in the activity console. Ts is an RFC3339 string because
+ * the Wails binding generator has no mapping for time.Time.
  */
 export class Entry {
     "ts": string;

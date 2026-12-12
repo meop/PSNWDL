@@ -9,8 +9,6 @@ import (
 	"testing"
 )
 
-// TestIvPlusOffset_NoCarry checks plain 128-bit addition when the low 64
-// bits don't overflow.
 func TestIvPlusOffset_NoCarry(t *testing.T) {
 	var iv [16]byte
 	binary.BigEndian.PutUint64(iv[0:8], 0x0102030405060708)
@@ -28,11 +26,6 @@ func TestIvPlusOffset_NoCarry(t *testing.T) {
 	}
 }
 
-// TestIvPlusOffset_Carry checks that an overflow of the low 64 bits carries
-// into the high 64 bits, matching PyKG's `(iv_int + offset) & ((1<<128)-1)`
-// 128-bit semantics. This is the exact bit of arithmetic a retail PS3 PKG's
-// AES-CTR counter relies on once decryption walks far enough into a large
-// (multi-GB) package for the low half of the IV to wrap.
 func TestIvPlusOffset_Carry(t *testing.T) {
 	var iv [16]byte
 	binary.BigEndian.PutUint64(iv[0:8], 7)
@@ -50,10 +43,8 @@ func TestIvPlusOffset_Carry(t *testing.T) {
 	}
 }
 
-// TestDebugKeystreamBlock_KnownVector independently reconstructs the 64-byte
-// SHA-1 input buffer PyKG's get_debug_keystream_block() hashes, rather than
-// calling debugKeystreamBlock's own buffer-building code, so this actually
-// catches a layout mistake instead of just re-asserting it.
+// The buffer is built here independently of debugKeystreamBlock, so a layout
+// mistake there is caught.
 func TestDebugKeystreamBlock_KnownVector(t *testing.T) {
 	var qaDigest [16]byte
 	for i := range qaDigest {
@@ -66,7 +57,6 @@ func TestDebugKeystreamBlock_KnownVector(t *testing.T) {
 	copy(buf[8:16], qaDigest[0:8])
 	copy(buf[16:24], qaDigest[8:16])
 	copy(buf[24:32], qaDigest[8:16])
-	// [32:56] left zero
 	binary.BigEndian.PutUint64(buf[56:64], blockIndex)
 	wantSum := sha1.Sum(buf[:])
 
@@ -76,9 +66,8 @@ func TestDebugKeystreamBlock_KnownVector(t *testing.T) {
 	}
 }
 
-// writeFakePKGFile creates a temp file whose first `dataOffset` bytes are
-// irrelevant header padding, then returns it positioned for decryptRegion to
-// read the encrypted region that follows.
+// writeFakePKGFile creates a temp file holding encryptedBody after dataOffset
+// bytes of padding.
 func writeFakePKGFile(t *testing.T, dataOffset uint64, encryptedBody []byte) *os.File {
 	t.Helper()
 	f, err := os.CreateTemp(t.TempDir(), "fake-*.pkg")
@@ -96,25 +85,18 @@ func writeFakePKGFile(t *testing.T, dataOffset uint64, encryptedBody []byte) *os
 	return f
 }
 
-// TestDecryptRegion_RetailRoundTrip encrypts known plaintext with the exact
-// retail AES-CTR construction (key + counter = iv) production code uses, then
-// asks decryptRegion to recover arbitrary, block-unaligned sub-ranges of it.
-// This is what actually exercises the block-alignment/prefix-trim math in
-// decryptRegion, which nothing else in the test suite touches.
 func TestDecryptRegion_RetailRoundTrip(t *testing.T) {
-	plaintext := []byte("The quick brown fox jumps over the lazy dog!!!") // 47 bytes, spans 3 blocks
+	plaintext := []byte("The quick brown fox jumps over the lazy dog!!!") // spans 3 blocks
 
 	var iv [16]byte
-	binary.BigEndian.PutUint64(iv[8:16], 9000) // arbitrary nonzero low half
+	binary.BigEndian.PutUint64(iv[8:16], 9000)
 
 	block, err := aes.NewCipher(ps3NpdrmKey)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// decryptRegion always reads whole 16-byte blocks, even for a request
-	// that ends mid-block (a real PKG's encrypted stream simply continues
-	// past the requested range) — pad the fixture the same way so the reader
-	// doesn't hit EOF before the last block is complete.
+	// decryptRegion reads whole 16-byte blocks, even for a request that ends
+	// mid-block.
 	paddedLen := (len(plaintext) + 15) &^ 15
 	padded := make([]byte, paddedLen)
 	copy(padded, plaintext)
@@ -149,8 +131,6 @@ func TestDecryptRegion_RetailRoundTrip(t *testing.T) {
 	}
 }
 
-// TestDecryptRegion_DebugRoundTrip mirrors the retail test but for the
-// SHA-1-keystream debug-PKG path.
 func TestDecryptRegion_DebugRoundTrip(t *testing.T) {
 	plaintext := []byte("Debug PKG payload spanning multiple 16-byte blocks.")
 

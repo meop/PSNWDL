@@ -1,6 +1,5 @@
 // Package pkgtest builds small but fully valid PS3 PKG and PARAM.SFO files
-// for tests outside package pkg. The layout constants mirror internal/pkg;
-// pkg's own round-trip tests keep that parser and this builder in step.
+// for tests. Its layout constants mirror internal/pkg.
 package pkgtest
 
 import (
@@ -74,8 +73,7 @@ func SFO(titleID, appVer, title string) []byte {
 	return buf
 }
 
-// PKG returns the bytes of a retail PS3 NPDRM PKG holding items, encrypted
-// as one AES-CTR stream the way real PKGs are.
+// PKG returns the bytes of a retail PS3 NPDRM PKG holding items.
 func PKG(items []Item) []byte {
 	type laidOut struct{ nameOff, nameSize, dataOff, dataSize uint32 }
 

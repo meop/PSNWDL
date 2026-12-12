@@ -16,9 +16,7 @@ type Config struct {
 	Network Network `toml:"network" json:"network"`
 	UI      UI      `toml:"ui"      json:"ui"`
 
-	// HomeDir is not stored in config.toml; it is populated in-memory at load
-	// so the UI can show resolved absolute paths (e.g. C:\Users\you\.psnwdl\…)
-	// instead of the literal ~/ the frontend used to fall back to.
+	// HomeDir is not stored in config.toml; it is set at load.
 	HomeDir string `toml:"-" json:"home_dir"`
 }
 
@@ -77,7 +75,7 @@ func Default() *Config {
 }
 
 // Load reads the config file at path. If it does not exist, defaults are
-// returned and written to disk, so subsequent calls find a real file.
+// written there and returned.
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -105,7 +103,7 @@ func Load(path string) (*Config, error) {
 	return cfg, nil
 }
 
-// Save writes the config atomically: marshal → temp file → rename.
+// Save writes the config atomically.
 func Save(path string, cfg *Config) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("create config dir: %w", err)

@@ -334,8 +334,6 @@ func TestSaveConfigRebuildsPSNClientFromNetworkSettings(t *testing.T) {
 	}
 }
 
-// A download lands in the Library, is listed, can be deleted, and never
-// installs anything into RPCS3 on its own.
 func TestDownloadListAndDeleteLibraryItem(t *testing.T) {
 	_, hdd0Game := makeRPCS3Paths(t)
 	app, _ := startTestAppWith(t, "", &fakePSN{})
@@ -547,8 +545,6 @@ func TestReconcileTitlePS3(t *testing.T) {
 	}
 }
 
-// Sync is exact: files the server no longer advertises are removed and every
-// missing advertised version is queued, gaps included.
 func TestSyncTitlePS3IsExact(t *testing.T) {
 	srv := newPKGServer(t)
 	fake := &fakePSN{titles: map[string]*psn.Title{}}
@@ -624,7 +620,6 @@ func TestSyncAllPS3RemovesTitlesNotInRPCS3(t *testing.T) {
 	}
 }
 
-// Sync never deletes a file an active download is writing.
 func TestSyncSkipsFilesOfActiveDownloads(t *testing.T) {
 	srv := newPKGServer(t)
 	fake := &fakePSN{titles: map[string]*psn.Title{}}

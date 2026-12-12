@@ -12,8 +12,7 @@ import (
 	"PSNWDL/internal/rpcs3"
 )
 
-// buildTestSFO constructs a minimal PARAM.SFO binary containing TITLE_ID and
-// TITLE, matching the layout internal/pkg.ParseSFO expects.
+// buildTestSFO constructs a minimal PARAM.SFO holding TITLE_ID and TITLE.
 func buildTestSFO(t *testing.T, titleID, title string) []byte {
 	t.Helper()
 	entries := []struct{ k, v string }{{"TITLE", title}, {"TITLE_ID", titleID}}
@@ -152,11 +151,6 @@ func TestReconcileOneUsesLocalSFONameOverNetwork(t *testing.T) {
 	}
 }
 
-// TestReconcileOneLeavesNameEmptyWithoutLocalSFO asserts we deliberately do
-// NOT fall back to the PSN-supplied name: RPCS3 has no web lookup, so a title
-// it can't label locally should render the same way here (falling back to
-// the title ID in the UI), not diverge by picking up a name RPCS3 itself
-// never shows.
 func TestReconcileOneLeavesNameEmptyWithoutLocalSFO(t *testing.T) {
 	root := t.TempDir()
 	fake := &fakePSN{titles: map[string]*psn.Title{
@@ -180,9 +174,6 @@ func TestReconcileOneUsesLocalSFONameWhenNoUpdatesPublished(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// No entry for NPHA80100 in fake.titles: LookupPS3 returns an empty
-	// Title (mirroring the real client's response for titles with no
-	// published updates), same as fakePSN's default fallback.
 	fake := &fakePSN{}
 
 	row := reconcileOne(context.Background(), rpcs3.Entry{TitleID: "NPHA80100"}, fake, root, hdd0Game)

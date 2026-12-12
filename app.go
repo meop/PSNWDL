@@ -35,8 +35,7 @@ const EventRPCS3Changed = "rpcs3:changed"
 // reported, so a burst of writes (a copy, an install) is one refresh.
 const watchDelay = 500 * time.Millisecond
 
-// psnClient is the subset of psn.Client the App layer calls, so tests can
-// substitute a fake for Sony's endpoints.
+// psnClient is the subset of psn.Client that App uses; tests substitute a fake.
 type psnClient interface {
 	LookupPS3(ctx context.Context, tid string) (*psn.Title, error)
 	LookupPS3WithDRMFree(ctx context.Context, tid string, includeDRMFree bool) (*psn.Title, error)
@@ -58,8 +57,7 @@ type App struct {
 	activity *activity.Sink
 	watcher  *watch.Watcher
 
-	// cfgMu serializes applying a new config, from Settings or from an edit
-	// to config.toml.
+	// cfgMu serializes applying a new config.
 	cfgMu sync.RWMutex
 	// installMu serializes PKG installs, so a title's versions are never
 	// extracted by two installs at once.
@@ -162,9 +160,8 @@ func (a *App) onWatchedChange(kind string) {
 	}
 }
 
-// reloadConfigFile applies config.toml after it was edited outside the app,
-// the same as saving those settings in Settings. The app's own saves read
-// back unchanged and do nothing.
+// reloadConfigFile applies config.toml after an outside edit. The app's own
+// saves read back unchanged and do nothing.
 func (a *App) reloadConfigFile() {
 	if _, err := os.Stat(a.cfgPath); err != nil {
 		return
@@ -366,9 +363,8 @@ func (a *App) SaveConfig(next *config.Config) error {
 		}
 		next.Storage.LibraryDir = libraryDir
 	}
-	// Only paths that change are validated: a stored path that has since
-	// disappeared must not block saving an unrelated setting, or fixing the
-	// other path.
+	// Only changed paths are validated, so a stored path that has since
+	// disappeared does not block saving anything else.
 	if pathChanged(next.RPCS3.GamesYML, a.cfg.RPCS3.GamesYML) {
 		if err := a.ValidateSettingsPath("games_yml", next.RPCS3.GamesYML); err != nil {
 			return err
@@ -396,8 +392,7 @@ func (a *App) SaveConfig(next *config.Config) error {
 	return nil
 }
 
-// applyConfig makes next the running config and refreshes what depends on
-// it. The caller holds a.cfgMu.
+// applyConfig makes next the running config. The caller holds a.cfgMu.
 func (a *App) applyConfig(next *config.Config) {
 	a.cfg = next
 	a.wailsApp.Event.Emit("config:updated", *a.cfg)
@@ -484,10 +479,8 @@ func (a *App) AutoDetectGamesYML() string {
 	return rpcs3.FindGamesYML()
 }
 
-// ListRPCS3Library parses the configured (or auto-detected) games.yml and
-// returns one entry per registered title. Returns an empty list when no
-// path is configured/found, with an error message in the second return so
-// the frontend can render the appropriate empty state.
+// ListRPCS3Library returns one entry per title in the configured (or
+// detected) games.yml, or an empty list and an error when there is none.
 func (a *App) ListRPCS3Library() ([]rpcs3.Entry, error) {
 	path := a.gamesYMLPath()
 	if path == "" {
@@ -510,9 +503,8 @@ func gamesYMLPathFor(cfg *config.Config) string {
 	return rpcs3.FindGamesYML()
 }
 
-// LocalTitlesPS3 reads the part of each Emulator row that comes from local
-// files only (its name and whether its install folder exists), so a change on
-// disk can refresh rows without asking the server again.
+// LocalTitlesPS3 reads the parts of each Emulator row that come from local
+// files only: its name and whether its install folder exists.
 func (a *App) LocalTitlesPS3(entries []rpcs3.Entry) []library.LocalTitle {
 	cfg, _ := a.runtimeSettings()
 	titles := make([]library.LocalTitle, 0, len(entries))
@@ -522,8 +514,7 @@ func (a *App) LocalTitlesPS3(entries []rpcs3.Entry) []library.LocalTitle {
 	return titles
 }
 
-// ReconcileTitlePS3 resolves one already-parsed RPCS3 row so the frontend can
-// publish the local games.yml list immediately and fill server state per row.
+// ReconcileTitlePS3 resolves the server state of one already-parsed RPCS3 row.
 func (a *App) ReconcileTitlePS3(entry rpcs3.Entry) library.Row {
 	cfg, client := a.runtimeSettings()
 	row := library.ReconcileTitlePS3(a.ctx, entry, client, cfg.Storage.LibraryDir, cfg.RPCS3.HDD0Game, cfg.Storage)
@@ -627,10 +618,8 @@ func (a *App) removableSyncTargets(targets []string) []string {
 	return removable
 }
 
-// partitionSyncTargets splits targets into those safe to delete and those
-// blocked because an active job is still writing into them. It is a pure
-// function of its inputs (no App/Queue dependency) so the path-containment
-// logic can be unit tested directly with literal job lists.
+// partitionSyncTargets splits targets into those safe to delete and those an
+// active job is still writing into.
 func partitionSyncTargets(targets []string, activeJobs []jobs.Job) (removable, blocked []string) {
 	protected := []string{}
 	for _, job := range activeJobs {
@@ -656,10 +645,7 @@ func partitionSyncTargets(targets []string, activeJobs []jobs.Job) (removable, b
 	return removable, blocked
 }
 
-// OpenFolder opens the given directory in the system's file manager.
-// Cross-platform: Explorer on Windows, `open` on macOS, `xdg-open` on Linux.
-// `path` may start with ~ (expanded against the user home dir). If the path
-// does not exist the OS file manager will surface its own error.
+// OpenFolder opens path, which may start with ~, in the system's file manager.
 func (a *App) OpenFolder(path string) error {
 	cmd, err := folderCommand(runtime.GOOS, path)
 	if err != nil {
@@ -680,8 +666,7 @@ func folderCommand(goos, path string) (*exec.Cmd, error) {
 			}
 			absPath = filepath.Join(home, path[1:])
 		} else {
-			// Resolve relative paths against the home dir too, so callers can
-			// pass app-relative paths like ".psnwdl/...".
+			// Relative paths are relative to the home dir, like ~ paths.
 			home, err := os.UserHomeDir()
 			if err == nil {
 				absPath = filepath.Join(home, path)

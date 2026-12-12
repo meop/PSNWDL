@@ -15,7 +15,7 @@ type Entry struct {
 }
 
 // ParseGamesYML reads RPCS3's games.yml and returns one Entry per registered
-// title, sorted by title ID for stable display.
+// title, sorted by title ID.
 func ParseGamesYML(path string) ([]Entry, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
