@@ -141,3 +141,23 @@ func TestPublisherFilenamesArePreservedOrRejected(t *testing.T) {
 		}
 	}
 }
+
+func TestSharedSonyTitleNames(t *testing.T) {
+	data, err := os.ReadFile("../../docs/sony-title-names.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		TitleID      string `json:"title_id"`
+		Name, Folder string
+	}
+	if err := json.Unmarshal(data, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range cases {
+		got, err := TitleDir(t.TempDir(), test.TitleID, test.Name)
+		if err != nil || filepath.Base(got) != test.Folder {
+			t.Fatalf("%q: %s, %v", test.Name, got, err)
+		}
+	}
+}

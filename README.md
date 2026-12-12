@@ -451,12 +451,15 @@ Library deletion, RPCS3 reconciliation and explicit installation all use these e
 custom paths and newly created version folders; changes do not trigger PSN searches. Deletions validate the entire
 selection before removing files and cannot remove a configured storage root or reach outside the configured roots.
 
-Use the same two paths in the standalone `game-libs` PS3 config (`updates_dir` and `firmware_dir`). That tool scans
-game-dump PARAM.SFO files without consulting RPCS3, verifies every package in the current Sony set, and can stage
-verified files from an older archive under the new layout before its separate tidy step. PSNWDL has no automatic data
-migration. Existing flat `title/<ID>`/firmware files are left in place; the new app scans the new contract only. Do not
-use both tools as concurrent writers. The contract vectors in `docs/sony-layout.json` are tested here and mirrored in
-game-libs' `tests/fixtures/sony-layout.json`.
+Use the same two paths in the standalone `game-libs` platform config (`updates_dir` and `firmware_dir`). It supports
+PS3, PS Vita and PS4 title/firmware archives, plus PS5 firmware. It scans extracted game PARAM.SFO files without
+consulting an emulator, verifies every package in the current Sony set, and can stage verified files from an older
+archive under the new layout before its separate tidy step. PSNWDL has no automatic data migration. Existing flat
+`title/<ID>`/firmware files are left in place; the new app scans the new contract only. Do not use both tools as
+concurrent writers. The contract vectors in `docs/sony-layout.json` are tested here and mirrored in game-libs'
+`tests/fixtures/sony-layout.json`. Both tools use Sony title metadata for newly created title folders, independent of
+source-dump filenames. Shared `sony-title-names.json` vectors test this rule. game-libs selects a configured firmware
+region; PSNWDL can request several regions.
 
 PS3 title updates retain the complete server-advertised package set, not just the greatest version: some games require a
 chain of packages. Downloads remain raw signed Sony packages. RPCS3 extraction/install is a separate explicit action

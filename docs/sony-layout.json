@@ -65,5 +65,32 @@
     "version": "26.04-13.40.00",
     "url": "https://example.invalid/PS5UPDATE.PUP",
     "relative": "us/[FW-26.04-13.40.00]/PS5UPDATE.PUP"
+  },
+  {
+    "mode": "ps_vita",
+    "kind": "firmware",
+    "region": "us",
+    "version": "01.000.010",
+    "variant": "fonts",
+    "url": "https://sony.test/PSP2UPDAT.PUP",
+    "relative": "us/[FW-01.000.010]/[TYPE-fonts]/PSP2UPDAT.PUP"
+  },
+  {
+    "mode": "ps_vita",
+    "kind": "firmware",
+    "region": "us",
+    "version": "01.000.000",
+    "variant": "preinst",
+    "url": "https://sony.test/PSP2UPDAT.PUP",
+    "relative": "us/[FW-01.000.000]/[TYPE-preinst]/PSP2UPDAT.PUP"
+  },
+  {
+    "mode": "ps5",
+    "kind": "firmware",
+    "region": "us",
+    "version": "26.04-13.40.00",
+    "variant": "recovery",
+    "url": "https://sony.test/PS5UPDATE.PUP",
+    "relative": "us/[FW-26.04-13.40.00]/[TYPE-recovery]/PS5UPDATE.PUP"
   }
 ]
