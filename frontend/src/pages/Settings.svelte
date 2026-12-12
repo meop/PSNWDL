@@ -393,7 +393,7 @@
                         <input
                           id={key}
                           bind:value={platformInputs[platform.value][kind]}
-                          placeholder={`${cfg.storage.library_dir}/${platform.value}/updates/${kind === 'firmware_dir' ? 'firmware' : 'title'}`}
+                          placeholder={`${cfg.storage.library_dir}/${platform.value}/@${kind === 'firmware_dir' ? 'firmware' : 'title'}`}
                           oninput={() => (platformErrors[key] = '')}
                           onchange={() => commitPlatform(platform.value, kind)}
                           class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"

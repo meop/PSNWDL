@@ -112,7 +112,7 @@ func TestEnqueue_HappyPath(t *testing.T) {
 		t.Fatalf("final state = %s, want done; events: %v", state, emitter.names())
 	}
 
-	expectedDest := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "title", "[BCUS98114]", "[TU-01.05]", "pkg")
+	expectedDest := filepath.Join(home, ".psnwdl", "library", "ps3", "@title", "[BCUS98114]", "[TU-01.05]", "pkg")
 	got, err := os.ReadFile(expectedDest)
 	if err != nil {
 		t.Fatalf("read dest: %v", err)
@@ -321,7 +321,7 @@ func TestDestinationPath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("destinationPath: %v", err)
 	}
-	want := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "title", "[BCUS98114]", "[TU-01.05]", "update.pkg")
+	want := filepath.Join(home, ".psnwdl", "library", "ps3", "@title", "[BCUS98114]", "[TU-01.05]", "update.pkg")
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -341,7 +341,7 @@ func TestDestinationPath_DRMFree(t *testing.T) {
 	if err != nil {
 		t.Fatalf("destinationPath: %v", err)
 	}
-	want := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "title", "[NPEA00001]", "[TU-01.00]", "drm-free", "update.pkg")
+	want := filepath.Join(home, ".psnwdl", "library", "ps3", "@title", "[NPEA00001]", "[TU-01.00]", "drm-free", "update.pkg")
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -362,7 +362,7 @@ func TestDestinationPath_Firmware(t *testing.T) {
 	if err != nil {
 		t.Fatalf("destinationPath: %v", err)
 	}
-	want := filepath.Join(home, ".psnwdl", "library", "ps3", "updates", "firmware", "us", "[FW-4.93]", "PS3UPDAT.PUP")
+	want := filepath.Join(home, ".psnwdl", "library", "ps3", "@firmware", "us", "[FW-4.93]", "PS3UPDAT.PUP")
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -547,7 +547,11 @@ func TestEnqueue_HidesUnverifiedFile(t *testing.T) {
 	if _, err := os.Stat(dest); !os.IsNotExist(err) {
 		t.Errorf("unverified destination is visible: %v", err)
 	}
-	if got, err := os.ReadFile(dest + ".part"); err != nil || string(got) != string(body) {
+	parts, err := os.ReadDir(filepath.Dir(dest))
+	if err != nil || len(parts) != 1 || !strings.HasSuffix(parts[0].Name(), ".part") {
+		t.Fatalf("staged files: %v, %v", parts, err)
+	}
+	if got, err := os.ReadFile(filepath.Join(filepath.Dir(dest), parts[0].Name())); err != nil || string(got) != string(body) {
 		t.Errorf("verification input is not staged: %q, %v", got, err)
 	}
 	unblock()
@@ -595,34 +599,41 @@ func TestEnqueue_CancelDuringVerificationDoesNotPublish(t *testing.T) {
 	}
 }
 
-func TestEnqueue_VerifiedReplacement(t *testing.T) {
+func TestEnqueue_PreservesDestinationCreatedDuringDownload(t *testing.T) {
 	body := []byte("verified replacement")
 	sum := sha1.Sum(body)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(body) }))
 	defer server.Close()
-	q := NewQueue(config.Network{ParallelDownloads: 1}, t.TempDir(), NoopEmitter{}, activity.NewSink(NoopEmitter{}))
+	gate := &verificationGate{entered: make(chan struct{}), release: make(chan struct{})}
+	var release stdsync.Once
+	unblock := func() { release.Do(func() { close(gate.release) }) }
+	defer unblock()
+	q := NewQueue(config.Network{ParallelDownloads: 1}, t.TempDir(), gate, activity.NewSink(NoopEmitter{}))
 	req := Request{TitleID: "firmware", Mode: "ps3", Region: "us", Kind: KindFirmware,
 		Update: psn.Update{Version: "4.93", URL: server.URL + "/PS3UPDAT.PUP", SHA1Sum: hex.EncodeToString(sum[:])}}
 	dest, err := q.destinationPath(req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(dest, []byte("old"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	id, err := q.Enqueue(context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state := waitForTerminal(t, q, id, 5*time.Second); state != StateDone {
+	select {
+	case <-gate.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("verification did not start")
+	}
+	if err := os.WriteFile(dest, []byte("existing package"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	unblock()
+	if state := waitForTerminal(t, q, id, 5*time.Second); state != StateFailed {
 		t.Fatalf("state = %s", state)
 	}
 	got, err := os.ReadFile(dest)
-	if err != nil || string(got) != string(body) {
-		t.Fatalf("replacement = %q, %v", got, err)
+	if err != nil || string(got) != "existing package" {
+		t.Fatalf("existing package = %q, %v", got, err)
 	}
 }
 
@@ -635,7 +646,7 @@ func TestSonyArchiveDestinationsUseConfiguredRootsAndHumanNames(t *testing.T) {
 		t.Run(test.mode, func(t *testing.T) {
 			base := t.TempDir()
 			storage := config.Storage{LibraryDir: filepath.Join(base, "defaults"), Platforms: map[string]config.PlatformStorage{
-				test.mode: {TitleUpdatesDir: filepath.Join(base, "@updates"), FirmwareDir: filepath.Join(base, "@blobs")},
+				test.mode: {TitleUpdatesDir: filepath.Join(base, "@title"), FirmwareDir: filepath.Join(base, "@firmware")},
 			}}
 			q := NewQueue(config.Network{}, storage.LibraryDir, NoopEmitter{}, activity.NewSink(nil))
 			q.SetStorage(storage)

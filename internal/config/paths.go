@@ -44,7 +44,7 @@ func TitleDirForRoot(root, mode string) (string, error) {
 			return "", err
 		}
 	}
-	return filepath.Join(root, mode, "updates", "title"), nil
+	return filepath.Join(root, mode, "@title"), nil
 }
 
 func FirmwareDirForRoot(root, mode string) (string, error) {
@@ -55,5 +55,5 @@ func FirmwareDirForRoot(root, mode string) (string, error) {
 			return "", err
 		}
 	}
-	return filepath.Join(root, mode, "updates", "firmware"), nil
+	return filepath.Join(root, mode, "@firmware"), nil
 }

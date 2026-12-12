@@ -45,11 +45,11 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
 
 ## Load-bearing invariants (breaking these is a regression)
 
-1. **Only verified downloads enter the Library.** Keep bytes in the ignored `.part` file through verification, then
-   rename into place. Failed downloads, cancellations and retries must preserve any existing completed file. **No
-   download ever auto-installs.** Installing is always a separate explicit user click (`App.InstallLibraryPKGsPS3`) and
-   only considers PKGs in PSNWDL's own Library. Do not re-add arbitrary-folder installation, an auto-install flag to
-   `jobs.Request`/`Job`, or a post-verify install block in `queue.run`.
+1. **Only verified downloads enter the Library.** Keep bytes in a unique `.part` file until verified, then publish
+   atomically without overwriting an existing file. **No download ever auto-installs.** Installing is always a separate
+   explicit user click (`App.InstallLibraryPKGsPS3`) and only considers PKGs in PSNWDL's own Library. Do not re-add
+   arbitrary-folder installation, an auto-install flag to `jobs.Request`/`Job`, or a post-verify install block in
+   `queue.run`.
 
 2. **Theming uses semantic tokens, never hardcoded colors.** All styling goes through `bg-surface`, `text-fg`,
    `border-border`, `bg-accent`, `text-accent-fg`, `bg-success-bg`/`text-success-fg`, etc., defined as CSS variables in
@@ -96,24 +96,23 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     active jobs and removes them at terminal state. Keep history in the Activity log. Do not embed a queue table in any
     workbench pane.
 
-11. **Library storage shares a contract with game-libs.** The fallback root is `~/.psnwdl/library/<mode>/updates/title`
-    and `updates/firmware`. Settings has separate title_updates_dir and firmware_dir overrides for ps3/ps4/ps5/ps_vita
-    under storage.platforms. Title packages use `Title [ID]/[TU-version]/original.pkg`; firmware uses
+11. **Library storage shares a contract with game-libs.** The fallback root is `~/.psnwdl/library/<mode>/@title` and
+    `@firmware`. Settings has separate title_updates_dir and firmware_dir overrides for ps3/ps4/ps5/ps_vita under
+    storage.platforms. Title packages use `Title [ID]/[TU-version]/original.pkg`; firmware uses
     `region/[FW-version]/original.PUP`. Reuse an unambiguous existing title folder by bracketed ID, including game-libs'
     dump-derived name. Archive naming is fixed; templates belong only to game-libs' imported source games. Preserve
     publisher leaf names. Read both TITLE/title metadata for human labels; missing names use one [ID] token. Every
-    download, scan, delete, watch, reconcile and install must use effective roots. No auto-migration or automatic
-    installation. Reject overlapping roots, linked/reparse paths and base-game data in outputs. Test the shared JSON
-    layout vectors and preserve all same-version packages identified by filename/URL.
+    download, scan, watch, reconcile and install must use effective roots. No auto-migration or automatic installation.
+    Reject overlapping roots, linked/reparse paths and base-game data in outputs. Test the shared JSON layout vectors
+    and preserve all same-version packages identified by filename/URL.
 
 12. **Download results keep Library matches visible but disabled.** Matching is local and reactive against the
     downloaded-library store: completion makes the matching row non-interactive and deletion enables it again when that
     firmware/title result is currently loaded. Do not turn Library changes into fresh PSN searches.
 
-13. **Emulator downloads are exact.** Per-title Download (backed by `SyncTitlePS3`) removes unexpected files and queues
-    every missing server-advertised package. Download all also removes PS3 title folders not represented in RPCS3. Never
-    reduce this to a highest-version comparison; gaps between versions must remain detectable. Per-title Install and
-    Install all install only Library PKGs newer than the installed version, one install at a time (`App.installMu`).
+13. **Emulator downloads fill gaps.** Download queues every missing advertised package. Completed archives and titles
+    absent from RPCS3 stay in place. Install reads Library packages newer than the installed version and serializes
+    extraction for each install action. The Library only removes temporary files it creates during downloads.
 
 14. **`VERSION` is the only hand-edited application version.** The frontend reads it directly. Run `pwsh
     ./scripts/Sync-Version.ps1` to update Wails' committed platform metadata. Prerelease suffixes stay in the app, Linux

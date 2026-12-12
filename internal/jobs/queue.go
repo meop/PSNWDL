@@ -303,7 +303,6 @@ func (q *Queue) Retry(ctx context.Context, id string) error {
 		q.mu.Unlock()
 		return fmt.Errorf("job %s is not retryable (state=%s)", id, state)
 	}
-	partPath := j.DestPath + ".part"
 	newReq := Request{
 		TitleID:      j.TitleID,
 		TitleName:    j.TitleName,
@@ -314,10 +313,6 @@ func (q *Queue) Retry(ctx context.Context, id string) error {
 		Update:       j.Update,
 	}
 	q.mu.Unlock()
-
-	if err := os.Remove(partPath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("remove partial file: %w", err)
-	}
 
 	_, err := q.Enqueue(ctx, newReq)
 	return err
@@ -340,6 +335,33 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 	j.MaxAttempts = maxAttempts
 	q.mu.Unlock()
 
+	if _, err := os.Lstat(j.DestPath); !os.IsNotExist(err) {
+		if err == nil {
+			err = fmt.Errorf("archive destination already exists: %s", j.DestPath)
+		}
+		q.setState(j, StateFailed, err.Error())
+		return
+	}
+	if err := config.RejectLinks(j.DestPath); err != nil {
+		q.setState(j, StateFailed, err.Error())
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(j.DestPath), 0o755); err != nil {
+		q.setState(j, StateFailed, err.Error())
+		return
+	}
+	stage, err := os.CreateTemp(filepath.Dir(j.DestPath), ".download-*.part")
+	if err != nil {
+		q.setState(j, StateFailed, err.Error())
+		return
+	}
+	partPath := stage.Name()
+	defer os.Remove(partPath)
+	if err := stage.Close(); err != nil {
+		q.setState(j, StateFailed, err.Error())
+		return
+	}
+
 	var lastErr error
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		q.mu.Lock()
@@ -350,7 +372,6 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		q.mu.Unlock()
 
 		if attempt > 1 {
-			_ = os.Remove(j.DestPath + ".part")
 			q.activity.WarnWithJob("jobs", fmt.Sprintf("Retrying %s v%s (%d/%d)", j.TitleID, j.Update.Version, attempt, maxAttempts), j.ID)
 		} else {
 			q.activity.InfoWithJob("jobs", fmt.Sprintf("Starting download for %s v%s", j.TitleID, j.Update.Version), j.ID)
@@ -362,11 +383,10 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		}
 		q.setState(j, StateDownloading, "")
 		q.activity.InfoWithJob("jobs", fmt.Sprintf("Downloading %s", j.Update.URL), j.ID)
-		err := q.download(ctx, j)
+		err := q.download(ctx, j, partPath)
 		q.downloads.Release()
 
 		if err != nil {
-			_ = os.Remove(j.DestPath + ".part")
 			if errors.Is(ctx.Err(), context.Canceled) {
 				q.setState(j, StateCanceled, "")
 				q.activity.WarnWithJob("jobs", "Download canceled", j.ID)
@@ -385,22 +405,19 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		select {
 		case q.verifySem <- struct{}{}:
 		case <-ctx.Done():
-			_ = os.Remove(j.DestPath + ".part")
 			q.setState(j, StateCanceled, "")
 			return
 		}
 		q.setState(j, StateVerifying, "")
 		q.activity.InfoWithJob("jobs", "Verifying size and SHA-1", j.ID)
-		verr := q.verify(j)
+		verr := q.verify(j, partPath)
 		<-q.verifySem
 
 		if ctx.Err() != nil {
-			_ = os.Remove(j.DestPath + ".part")
 			q.setState(j, StateCanceled, "")
 			return
 		}
 		if verr != nil {
-			_ = os.Remove(j.DestPath + ".part")
 			lastErr = fmt.Errorf("verify failed: %w", verr)
 			q.activity.ErrorWithJob("jobs", fmt.Sprintf("Verify failed: %v", verr), j.ID)
 			if attempt < maxAttempts {
@@ -409,10 +426,11 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 			break
 		}
 
-		// Publish only verified bytes. A failed download or retry leaves an
-		// existing Library file intact and never exposes incomplete content.
-		if err := os.Rename(j.DestPath+".part", j.DestPath); err != nil {
-			_ = os.Remove(j.DestPath + ".part")
+		if err := config.RejectLinks(j.DestPath); err != nil {
+			lastErr = err
+			break
+		}
+		if err := publishDownload(partPath, j.DestPath); err != nil {
 			lastErr = fmt.Errorf("finalize verified download: %w", err)
 			break
 		}
@@ -431,8 +449,7 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 	q.activity.InfoWithJob("jobs", "Job complete", j.ID)
 }
 
-func (q *Queue) verify(j *Job) error {
-	path := j.DestPath + ".part"
+func (q *Queue) verify(j *Job, path string) error {
 	if err := verifySize(path, j.Update.Size); err != nil {
 		return err
 	}
@@ -457,13 +474,8 @@ func (q *Queue) setState(j *Job, st JobState, errMsg string) {
 	q.emitter.Emit(EventJobState, snap)
 }
 
-func (q *Queue) download(ctx context.Context, j *Job) error {
-	if err := os.MkdirAll(filepath.Dir(j.DestPath), 0o755); err != nil {
-		return fmt.Errorf("mkdir: %w", err)
-	}
-
-	tmpPath := j.DestPath + ".part"
-	f, err := os.Create(tmpPath)
+func (q *Queue) download(ctx context.Context, j *Job, partPath string) error {
+	f, err := os.OpenFile(partPath, os.O_WRONLY|os.O_TRUNC, 0)
 	if err != nil {
 		return fmt.Errorf("create temp: %w", err)
 	}

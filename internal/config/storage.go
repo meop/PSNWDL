@@ -13,14 +13,14 @@ func (s Storage) TitleRoot(mode string) string {
 	if path := strings.TrimSpace(s.Platforms[mode].TitleUpdatesDir); path != "" {
 		return filepath.Clean(path)
 	}
-	return filepath.Join(s.LibraryDir, mode, "updates", "title")
+	return filepath.Join(s.LibraryDir, mode, "@title")
 }
 
 func (s Storage) FirmwareRoot(mode string) string {
 	if path := strings.TrimSpace(s.Platforms[mode].FirmwareDir); path != "" {
 		return filepath.Clean(path)
 	}
-	return filepath.Join(s.LibraryDir, mode, "updates", "firmware")
+	return filepath.Join(s.LibraryDir, mode, "@firmware")
 }
 
 func (s Storage) Roots() []string {

@@ -57,10 +57,6 @@ export function ConfigFilePath(): $CancellablePromise<string> {
     return $Call.ByID(1273835914);
 }
 
-export function DeleteLibraryItems(paths: string[]): $CancellablePromise<void> {
-    return $Call.ByID(73741487, paths);
-}
-
 export function EnqueueDownload(req: jobs$0.Request): $CancellablePromise<string> {
     return $Call.ByID(124622777, req);
 }
@@ -201,8 +197,7 @@ export function SearchVita(tid: string): $CancellablePromise<psn$0.Title | null>
 }
 
 /**
- * SyncAllPS3 removes title folders not represented in the already-loaded RPCS3
- * list, then synchronizes each title without reloading games.yml.
+ * SyncAllPS3 queues missing packages for the loaded titles.
  */
 export function SyncAllPS3(entries: rpcs3$0.Entry[]): $CancellablePromise<string[]> {
     return $Call.ByID(2563320289, entries).then(($result: any) => {

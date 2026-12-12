@@ -71,11 +71,10 @@ versions must pass its review process before becoming available on the normal fe
 - **Shared download queue** — one application-wide concurrency limit covers Download and Emulator actions. The header
   Queue flyout shows active jobs and cancellation; packages are verified with final size/SHA-1 checks and automatic
   retries.
-- **Library manager** — shows downloaded title updates and region-grouped firmware files, with checkbox deletion by
-  branch, folder, or individual file.
+- **Library** — shows stored title updates and firmware grouped by region, with shortcuts to open their folders.
 - **RPCS3 downloads (PS3 only)** — compares every server package for each RPCS3 title with the download library and
-  reports none/some/all downloaded. Download (per title) and Download all fetch the missing packages and remove
-  unexpected ones.
+  reports none/some/all downloaded. Download (per title) and Download all fetch the missing packages and preserve files
+  already stored in the Library.
 - **RPCS3 install (PS3)** — Install (per title) and Install all install the Library PKGs newer than RPCS3's installed
   version, in version order.
 - **Live refresh** — PSNWDL watches its settings file and the three paths it names (the Library, `games.yml` and
@@ -389,13 +388,13 @@ hdd0_game = ""     # absolute path to RPCS3/dev_hdd0/game (for PS3 install)
 library_dir = "/home/you/.psnwdl/library"  # fallback root for platform branches
 
 [storage.platforms.ps3]
-title_updates_dir = "" # blank: <library_dir>/ps3/updates/title
-firmware_dir = ""      # blank: <library_dir>/ps3/updates/firmware
+title_updates_dir = "" # blank: <library_dir>/ps3/@title
+firmware_dir = ""      # blank: <library_dir>/ps3/@firmware
 
 # Same two fields are available under storage.platforms.ps4, ps5 and ps_vita.
 # Windows example (TOML literal strings preserve backslashes):
-# title_updates_dir = 'W:\games\playstation3\@updates'
-# firmware_dir = 'W:\games\playstation3\@blobs'
+# title_updates_dir = 'W:\games\playstation3\@title'
+# firmware_dir = 'W:\games\playstation3\@firmware'
 
 [network]
 parallel_downloads = 5
@@ -422,14 +421,14 @@ Set `PSNWDL_CONFIG` to override the config file path for testing or portable set
 ### Archive layout and game-libs interoperability
 
 Settings → Library offers separate title-update and firmware paths for PS3, PS Vita, PS4 and PS5. Blank overrides use
-`<library_dir>/<mode>/updates/title` and `<library_dir>/<mode>/updates/firmware`. Paths can be absolute local or
-network-share folders. The internal platform keys and default folder names are `ps3`, `ps_vita`, `ps4` and `ps5`; PS
-Vita is the display label. An override is the complete output root, used exactly as entered: PSNWDL does not append
-`ps3` or `updates/title` to `W:\games\playstation3\@updates`, nor append anything to a firmware root such as
-`W:\games\playstation3\@blobs`. Saving paths does not move existing downloads or create empty per-title folders. Roots
-must be distinct and non-overlapping, without links/reparse points or base-game data. Do not point archive roots at an
-emulator's installed game tree. Existing queued jobs keep the destination they were given; subsequent jobs use new
-settings. Stop active downloads before changing a shared archive's location.
+`<library_dir>/<mode>/@title` and `<library_dir>/<mode>/@firmware`. Paths can be absolute local or network-share
+folders. The internal platform keys and default folder names are `ps3`, `ps_vita`, `ps4` and `ps5`; PS Vita is the
+display label. In a shared console library, `@dlc` can hold manually managed DLC. An override is the complete output
+root, used exactly as entered: PSNWDL does not append `ps3` or `@title` to `W:\games\playstation3\@title`, nor append
+anything to a firmware root such as `W:\games\playstation3\@firmware`. Saving paths does not move existing downloads or
+create empty per-title folders. Roots must be distinct and non-overlapping, without links/reparse points or base-game
+data. Do not point archive roots at an emulator's installed game tree. Existing queued jobs keep the destination they
+were given; subsequent jobs use new settings. Stop active downloads before changing a shared archive's location.
 
 ```text
 <title_updates_dir>/Game name [BCUS98114]/[TU-01.05]/original-Sony-name.pkg
@@ -446,17 +445,17 @@ from Sony's; multiple matches are an error. Version folders carry metadata while
 Packages sharing a version stay distinct. PS4 manifest pieces use `[TU-version]/[PART-number]/original-piece.pkg`; PS5
 firmware retains its native dotted/hyphenated version in `[FW-version]`. Nonstandard firmware variants use a
 `[TYPE-recovery]`, `[TYPE-fonts]` or `[TYPE-preinst]` subfolder, so identical publisher filenames cannot collide with
-normal firmware. Vita auxiliary firmware uses Sony's `spkg_version` metadata. Scanning, reactive Download matches,
-Library deletion, RPCS3 reconciliation and explicit installation all use these effective roots. File watching includes
-custom paths and newly created version folders; changes do not trigger PSN searches. Deletions validate the entire
-selection before removing files and cannot remove a configured storage root or reach outside the configured roots.
+normal firmware. Vita auxiliary firmware uses Sony's `spkg_version` metadata. Scanning, reactive Download matches, RPCS3
+reconciliation and explicit installation all use these effective roots. File watching includes custom paths and newly
+created version folders. Downloads preserve completed files, including a file that appears at the destination while a
+download is running. Keep manually managed packages under `@title\sony` when sharing a title root with game-libs.
 
 Use the same two paths in the standalone `game-libs` platform config (`updates_dir` and `firmware_dir`). It supports
 PS3, PS Vita and PS4 title/firmware archives, plus PS5 firmware. It scans extracted game PARAM.SFO files without
 consulting an emulator, verifies every package in the current Sony set, and can stage verified files from an older
-archive under the new layout before its separate tidy step. PSNWDL has no automatic data migration. Existing flat
-`title/<ID>`/firmware files are left in place; the new app scans the new contract only. Do not use both tools as
-concurrent writers. The contract vectors in `docs/sony-layout.json` are tested here and mirrored in game-libs'
+archive under the new layout. Its tidy command verifies the files in place. PSNWDL has no automatic data migration.
+Existing flat `title/<ID>`/firmware files are left in place; the new app scans the new contract only. Do not use both
+tools as concurrent writers. The contract vectors in `docs/sony-layout.json` are tested here and mirrored in game-libs'
 `tests/fixtures/sony-layout.json`. Both tools use Sony title metadata for newly created title folders, independent of
 source-dump filenames. Shared `sony-title-names.json` vectors test this rule. game-libs selects a configured firmware
 region; PSNWDL can request several regions.

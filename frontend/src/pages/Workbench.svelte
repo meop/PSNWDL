@@ -3,7 +3,6 @@
   import { MODES, type Mode } from '../app/types'
   import {
     AutoDetectGamesYML,
-    DeleteLibraryItems,
     EnqueueDownload,
     InstallLibraryPKGsPS3,
     InstallTitlePKGsPS3,
@@ -90,12 +89,10 @@
   let firmwareLoading = $derived($fetching[mode] && !cachedFirmware?.list)
   let sourceError = $derived((source === 'title' ? titleState.error : null) || downloadError)
   let emulatorSyncActive = $derived(emulatorSyncJobIDs.length > 0)
-  let selectedLibraryCount = $derived(libraryState.selected.length)
   $effect(() => {
     if (mode !== lastMode) {
       sourceByMode[lastMode] = source
       source = sourceByMode[mode]
-      libraryState.selected = []
       lastMode = mode
       void refreshLibrary()
     }
@@ -130,7 +127,6 @@
         libraryState.titles = Array.isArray(next) ? next : []
         libraryState.error = null
         libraryState.loading = false
-        pruneLibrarySelection()
         refreshCachedEmulatorRows()
         void refreshPendingPKGs()
       }),
@@ -323,7 +319,6 @@
     libraryState.error = null
     try {
       libraryState.titles = (await ListDownloadLibrary()) ?? []
-      pruneLibrarySelection()
       refreshCachedEmulatorRows()
       void refreshPendingPKGs()
     } catch (e) {
@@ -331,21 +326,6 @@
       libraryState.titles = []
     } finally {
       libraryState.loading = false
-    }
-  }
-
-  async function deleteSelectedLibrary() {
-    if (libraryState.selected.length === 0 || libraryState.deleting) return
-    libraryState.deleting = true
-    libraryState.error = null
-    try {
-      await DeleteLibraryItems(libraryState.selected)
-      libraryState.selected = []
-      await refreshLibrary()
-    } catch (e) {
-      libraryState.error = e instanceof Error ? e.message : String(e)
-    } finally {
-      libraryState.deleting = false
     }
   }
 
@@ -551,14 +531,6 @@
     }
   }
 
-  function pruneLibrarySelection() {
-    const valid = new Set<string>()
-    for (const title of libraryState.titles ?? []) {
-      for (const file of title.files ?? []) valid.add(file.path)
-    }
-    libraryState.selected = libraryState.selected.filter((path) => valid.has(path))
-  }
-
   function isQueued(row: DownloadRow): boolean {
     return $jobsList.some(
       (job) =>
@@ -634,58 +606,12 @@
     return !emulatorState.hdd0Input
   }
 
-  function selected(path: string): boolean {
-    return libraryState.selected.includes(path)
-  }
-
-  function setSelected(path: string, checked: boolean) {
-    if (checked) {
-      if (!libraryState.selected.includes(path)) libraryState.selected = [...libraryState.selected, path]
-      return
-    }
-    libraryState.selected = libraryState.selected.filter((p) => p !== path)
-  }
-
-  function toggleTitle(title: Title, checked: boolean) {
-    const childPaths = new Set((title.files ?? []).map((file) => file.path))
-    const next = new Set(libraryState.selected)
-    for (const path of childPaths) {
-      if (checked) next.add(path)
-      else next.delete(path)
-    }
-    libraryState.selected = [...next]
-  }
-
   function filesForTitles(titles: Title[]): File[] {
     return titles.flatMap((title) => title.files ?? [])
   }
 
   function totalFileSize(files: File[]): number {
     return files.reduce((total, file) => total + file.size, 0)
-  }
-
-  function fileSelectionState(files: File[]): 'none' | 'some' | 'all' {
-    if (files.length === 0) return 'none'
-    const count = files.filter((file) => selected(file.path)).length
-    if (count === 0) return 'none'
-    return count === files.length ? 'all' : 'some'
-  }
-
-  function toggleFiles(files: File[], checked: boolean) {
-    const next = new Set(libraryState.selected)
-    for (const file of files) {
-      if (checked) next.add(file.path)
-      else next.delete(file.path)
-    }
-    libraryState.selected = [...next]
-  }
-
-  function titleSelectionState(title: Title): 'none' | 'some' | 'all' {
-    const files = title.files ?? []
-    if (files.length === 0) return 'none'
-    const count = files.filter((file) => selected(file.path)).length
-    if (count === 0) return 'none'
-    return count === files.length ? 'all' : 'some'
   }
 
   function titleExpanded(path: string): boolean {
@@ -1086,11 +1012,6 @@
         <h2>Library</h2>
         <p>Store {modeLabel} updates</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick={deleteSelectedLibrary} disabled={selectedLibraryCount === 0 || libraryState.deleting} class="btn btn-secondary">
-          Delete
-        </button>
-      </div>
     </div>
 
     {#if libraryState.error}
@@ -1110,9 +1031,8 @@
               {@const firmwareFiles = filesForTitles(firmwareLibraryRegions)}
               {@const firmwareKey = `branch:${mode}:firmware`}
               <section
-                role="treeitem"
+                role="treeitem" aria-selected="false"
                 aria-expanded={titleExpanded(firmwareKey)}
-                aria-selected={fileSelectionState(firmwareFiles) !== 'none'}
               >
                 <div class="tree-row bg-surface px-3">
                   <button
@@ -1122,13 +1042,7 @@
                   >
                     <span aria-hidden="true">{titleExpanded(firmwareKey) ? '▾' : '▸'}</span>
                   </button>
-                  <input
-                    type="checkbox"
-                    checked={fileSelectionState(firmwareFiles) === 'all'}
-                    indeterminate={fileSelectionState(firmwareFiles) === 'some'}
-                    aria-label={`Select ${modeLabel} firmware updates`}
-                    onchange={(event) => toggleFiles(firmwareFiles, event.currentTarget.checked)}
-                  />
+
                   <div class="min-w-0">
                     <div class="font-mono font-semibold text-fg">firmware</div>
                     <div class="truncate font-mono text-muted-soft" title={firmwareLibraryRoot}>{firmwareLibraryRoot}</div>
@@ -1141,9 +1055,8 @@
                   <div class="divide-y divide-border" role="group">
                     {#each firmwareLibraryRegions as firmwareRegion (`${firmwareRegion.mode}-firmware-${firmwareRegion.region}`)}
                       <section
-                        role="treeitem"
+                        role="treeitem" aria-selected="false"
                         aria-expanded={titleExpanded(firmwareRegion.path)}
-                        aria-selected={titleSelectionState(firmwareRegion) !== 'none'}
                       >
                         <div class="tree-row bg-surface pl-7 pr-3">
                           <button
@@ -1153,13 +1066,7 @@
                           >
                             <span aria-hidden="true">{titleExpanded(firmwareRegion.path) ? '▾' : '▸'}</span>
                           </button>
-                          <input
-                            type="checkbox"
-                            checked={titleSelectionState(firmwareRegion) === 'all'}
-                            indeterminate={titleSelectionState(firmwareRegion) === 'some'}
-                            aria-label={`Select ${firmwareRegion.region} firmware`}
-                            onchange={(event) => toggleTitle(firmwareRegion, event.currentTarget.checked)}
-                          />
+
                           <div class="min-w-0">
                             <div class="font-semibold text-fg-strong">{firmwareRegion.region || 'unknown'}</div>
                             <div class="truncate font-mono text-muted-soft" title={firmwareRegion.path}>{firmwareRegion.path}</div>
@@ -1171,14 +1078,9 @@
                         {#if titleExpanded(firmwareRegion.path)}
                           <div class="divide-y divide-border bg-inset" role="group">
                             {#each firmwareRegion.files ?? [] as file (file.path)}
-                              <div class="tree-file-row pl-12 pr-3" role="treeitem" aria-selected={selected(file.path)}>
+                              <div class="tree-file-row pl-12 pr-3" role="treeitem" aria-selected="false">
                                 <span class="text-center text-muted-faint" aria-hidden="true">└</span>
-                                <input
-                                  type="checkbox"
-                                  checked={selected(file.path)}
-                                  aria-label={`Select ${file.name}`}
-                                  onchange={(event) => setSelected(file.path, event.currentTarget.checked)}
-                                />
+
                                 <div class="min-w-0">
                                   <div class="truncate text-fg" title={file.name}>{file.name}</div>
                                   <div class="truncate font-mono text-muted-soft" title={file.path}>{file.path}</div>
@@ -1199,9 +1101,8 @@
               {@const titleFiles = filesForTitles(gameLibraryTitles)}
               {@const titleKey = `branch:${mode}:title`}
               <section
-                role="treeitem"
+                role="treeitem" aria-selected="false"
                 aria-expanded={titleExpanded(titleKey)}
-                aria-selected={fileSelectionState(titleFiles) !== 'none'}
               >
                 <div class="tree-row bg-surface px-3">
                   <button
@@ -1211,13 +1112,7 @@
                   >
                     <span aria-hidden="true">{titleExpanded(titleKey) ? '▾' : '▸'}</span>
                   </button>
-                  <input
-                    type="checkbox"
-                    checked={fileSelectionState(titleFiles) === 'all'}
-                    indeterminate={fileSelectionState(titleFiles) === 'some'}
-                    aria-label={`Select ${modeLabel} title updates`}
-                    onchange={(event) => toggleFiles(titleFiles, event.currentTarget.checked)}
-                  />
+
                   <div class="min-w-0">
                     <div class="font-mono font-semibold text-fg">title</div>
                     <div class="truncate font-mono text-muted-soft" title={titleLibraryRoot}>{titleLibraryRoot}</div>
@@ -1230,9 +1125,8 @@
                   <div class="divide-y divide-border" role="group">
                     {#each gameLibraryTitles as title (`${title.mode}-${title.title_id}`)}
                       <section
-                        role="treeitem"
+                        role="treeitem" aria-selected="false"
                         aria-expanded={titleExpanded(title.path)}
-                        aria-selected={titleSelectionState(title) !== 'none'}
                       >
                         <div class="tree-row bg-surface pl-7 pr-3">
                           <button
@@ -1242,13 +1136,7 @@
                           >
                             <span aria-hidden="true">{titleExpanded(title.path) ? '▾' : '▸'}</span>
                           </button>
-                          <input
-                            type="checkbox"
-                            checked={titleSelectionState(title) === 'all'}
-                            indeterminate={titleSelectionState(title) === 'some'}
-                            aria-label={`Select ${title.title_id}`}
-                            onchange={(event) => toggleTitle(title, event.currentTarget.checked)}
-                          />
+
                           <div class="min-w-0">
                             <div class="font-semibold text-fg-strong">{title.name || title.title_id}</div>
                             <div class="font-mono text-xs text-muted-soft">{title.title_id}</div>
@@ -1261,14 +1149,9 @@
                         {#if titleExpanded(title.path)}
                           <div class="divide-y divide-border bg-inset" role="group">
                             {#each title.files ?? [] as file (file.path)}
-                              <div class="tree-file-row pl-12 pr-3" role="treeitem" aria-selected={selected(file.path)}>
+                              <div class="tree-file-row pl-12 pr-3" role="treeitem" aria-selected="false">
                                 <span class="text-center text-muted-faint" aria-hidden="true">└</span>
-                                <input
-                                  type="checkbox"
-                                  checked={selected(file.path)}
-                                  aria-label={`Select ${file.name}`}
-                                  onchange={(event) => setSelected(file.path, event.currentTarget.checked)}
-                                />
+
                                 <div class="min-w-0">
                                   <div class="truncate text-fg" title={file.name}>{file.name}</div>
                                   <div class="truncate font-mono text-muted-soft" title={file.path}>{file.path}</div>
@@ -1394,7 +1277,7 @@
   .tree-row {
     display: grid;
     min-height: 2.25rem;
-    grid-template-columns: 1.5rem auto minmax(0, 1fr) auto auto;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 0.5rem;
     padding-top: 0.375rem;
@@ -1404,7 +1287,7 @@
   .tree-file-row {
     display: grid;
     min-height: 2.25rem;
-    grid-template-columns: 1.5rem auto minmax(0, 1fr) auto;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem;
     padding-top: 0.375rem;

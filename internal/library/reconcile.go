@@ -46,7 +46,6 @@ type Row struct {
 // and one local title folder.
 type SyncPlan struct {
 	Missing         []psn.Update
-	Extras          []string
 	DownloadedCount int
 	UpdateCount     int
 }
@@ -232,7 +231,6 @@ func PlanTitleSync(libraryRoot, mode, titleID string, updates []psn.Update, over
 				return nil
 			}
 		}
-		plan.Extras = append(plan.Extras, path)
 		return nil
 	})
 	if err != nil {
@@ -246,33 +244,4 @@ func PlanTitleSync(libraryRoot, mode, titleID string, updates []psn.Update, over
 		}
 	}
 	return plan, nil
-}
-
-func ExtraTitleFolders(libraryRoot, mode string, allowedTitleIDs []string, overrides ...config.Storage) ([]string, error) {
-	titleRoot := config.StorageFor(libraryRoot, overrides...).TitleRoot(mode)
-	entries, err := os.ReadDir(titleRoot)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return []string{}, nil
-		}
-		return nil, fmt.Errorf("read title library %s: %w", titleRoot, err)
-	}
-	allowed := make(map[string]struct{}, len(allowedTitleIDs))
-	for _, titleID := range allowedTitleIDs {
-		allowed[titleID] = struct{}{}
-	}
-	extras := []string{}
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		tid := layout.TitleID(entry.Name())
-		if tid == "" {
-			continue
-		}
-		if _, keep := allowed[tid]; !keep {
-			extras = append(extras, filepath.Join(titleRoot, entry.Name()))
-		}
-	}
-	return extras, nil
 }

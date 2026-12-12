@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func TestConfiguredRootsUsedForDownloadsScanDeleteAndReconcile(t *testing.T) {
+func TestConfiguredRootsUsedForDownloadsScanAndReconcile(t *testing.T) {
 	server := newPKGServer(t)
 	first := server.update("01.01", "first.pkg", payloadFor("first"))
 	second := server.update("01.01", "second.pkg", payloadFor("second"))
@@ -56,23 +56,7 @@ func TestConfiguredRootsUsedForDownloadsScanDeleteAndReconcile(t *testing.T) {
 	if job.DestPath != filepath.Join(base, "firmware", "us", "[FW-4.93]", "PS3UPDAT.PUP") {
 		t.Fatal(job.DestPath)
 	}
-	protected := filepath.Join(base, "outside.pkg")
-	writeFile(t, protected, []byte("keep"))
-	if err := app.DeleteLibraryItems([]string{titles[0].Files[0].Path, protected}); err == nil {
-		t.Fatal("invalid deletion accepted")
-	}
-	if !exists(titles[0].Files[0].Path) {
-		t.Fatal("partial deletion before rejecting batch")
-	}
-	if err := app.DeleteLibraryItems([]string{titles[0].Path, job.DestPath}); err != nil {
-		t.Fatal(err)
-	}
-	if !exists(protected) {
-		t.Fatal("outside file removed")
-	}
-	if err := app.DeleteLibraryItems([]string{next.Storage.TitleRoot("ps3")}); err == nil {
-		t.Fatal("storage root deletion accepted")
-	}
+
 }
 
 func TestGetConfigDoesNotExposeRunningStorageMap(t *testing.T) {

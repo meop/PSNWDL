@@ -464,15 +464,6 @@ func (a *App) ListDownloadLibrary() ([]downloads.Title, error) {
 	return downloads.ScanStorage(cfg.Storage)
 }
 
-func (a *App) DeleteLibraryItems(paths []string) error {
-	cfg, _ := a.runtimeSettings()
-	if err := downloads.DeleteStorage(cfg.Storage, paths); err != nil {
-		return err
-	}
-	a.activity.Infof("library", "Deleted %d selected library item(s)", len(paths))
-	return nil
-}
-
 // AutoDetectGamesYML returns the first detected RPCS3 games.yml path on this
 // system, or empty string if none of the common locations exist.
 func (a *App) AutoDetectGamesYML() string {
@@ -530,13 +521,8 @@ func (a *App) SyncTitlePS3(tid string) ([]string, error) {
 	return a.syncRPCS3Title(rpcs3.Entry{TitleID: tid})
 }
 
-// SyncAllPS3 removes title folders not represented in the already-loaded RPCS3
-// list, then synchronizes each title without reloading games.yml.
+// SyncAllPS3 queues missing packages for the loaded titles.
 func (a *App) SyncAllPS3(entries []rpcs3.Entry) ([]string, error) {
-	if err := a.removeNonRPCS3TitleFolders(entries); err != nil {
-		return nil, err
-	}
-
 	jobIDs := []string{}
 	for _, entry := range entries {
 		ids, syncErr := a.syncRPCS3Title(entry)
@@ -562,15 +548,6 @@ func (a *App) syncRPCS3Title(entry rpcs3.Entry) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	removableExtras := a.removableSyncTargets(plan.Extras)
-	if len(removableExtras) > 0 {
-		if err := downloads.DeleteStorage(cfg.Storage, removableExtras); err != nil {
-			return nil, err
-		}
-		a.activity.Infof("library", "%s: removed %d file(s) not advertised by the server", entry.TitleID, len(removableExtras))
-		go a.emitDownloadLibrary()
-	}
-
 	jobIDs := make([]string, 0, len(plan.Missing))
 	for _, update := range plan.Missing {
 		jobID, err := a.EnqueueDownload(jobs.Request{
@@ -586,63 +563,6 @@ func (a *App) syncRPCS3Title(entry rpcs3.Entry) ([]string, error) {
 	}
 	a.activity.Infof("library", "%s: queued %d update %s", entry.TitleID, len(jobIDs), packageWord(len(jobIDs)))
 	return jobIDs, nil
-}
-
-func (a *App) removeNonRPCS3TitleFolders(entries []rpcs3.Entry) error {
-	cfg, _ := a.runtimeSettings()
-	allowed := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		allowed = append(allowed, entry.TitleID)
-	}
-	targets, err := library.ExtraTitleFolders(cfg.Storage.LibraryDir, "ps3", allowed, cfg.Storage)
-	if err != nil {
-		return err
-	}
-	targets = a.removableSyncTargets(targets)
-	if len(targets) == 0 {
-		return nil
-	}
-	if err := downloads.DeleteStorage(cfg.Storage, targets); err != nil {
-		return err
-	}
-	a.activity.Infof("library", "Removed %d PS3 title folder(s) not present in RPCS3", len(targets))
-	go a.emitDownloadLibrary()
-	return nil
-}
-
-func (a *App) removableSyncTargets(targets []string) []string {
-	removable, blocked := partitionSyncTargets(targets, a.jobs.List())
-	for _, target := range blocked {
-		a.activity.Warnf("library", "Skipped removing %s because an active download uses it", target)
-	}
-	return removable
-}
-
-// partitionSyncTargets splits targets into those safe to delete and those an
-// active job is still writing into.
-func partitionSyncTargets(targets []string, activeJobs []jobs.Job) (removable, blocked []string) {
-	protected := []string{}
-	for _, job := range activeJobs {
-		switch job.State {
-		case jobs.StateQueued, jobs.StateDownloading, jobs.StatePaused, jobs.StateResuming, jobs.StateVerifying:
-			protected = append(protected, job.DestPath, job.DestPath+".part")
-		}
-	}
-	for _, target := range targets {
-		isBlocked := false
-		for _, activePath := range protected {
-			if config.Within(target, activePath) {
-				isBlocked = true
-				break
-			}
-		}
-		if isBlocked {
-			blocked = append(blocked, target)
-			continue
-		}
-		removable = append(removable, target)
-	}
-	return removable, blocked
 }
 
 // OpenFolder opens path, which may start with ~, in the system's file manager.

@@ -82,7 +82,7 @@ func (f *fakePSN) LookupPS3(_ context.Context, tid string) (*psn.Title, error) {
 
 func writeCachedPKG(t *testing.T, root, tid, version string) string {
 	t.Helper()
-	dir := filepath.Join(root, "ps3", "updates", "title", tid, "[TU-"+version+"]")
+	dir := filepath.Join(root, "ps3", "@title", tid, "[TU-"+version+"]")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -203,11 +203,11 @@ func TestReconcileOneMissingReflectsInstallDirExistence(t *testing.T) {
 	}
 }
 
-func TestPlanTitleSyncFindsGapsAndExtras(t *testing.T) {
+func TestPlanTitleSyncFindsGaps(t *testing.T) {
 	root := t.TempDir()
 	tid := "BCUS98114"
 	writeCachedPKG(t, root, tid, "01.02")
-	extra := writeCachedPKG(t, root, tid, "99.99")
+	writeCachedPKG(t, root, tid, "99.99")
 	updates := []psn.Update{
 		{Version: "01.01", URL: "https://example.com/update.pkg"},
 		{Version: "01.02", URL: "https://example.com/update.pkg"},
@@ -224,23 +224,20 @@ func TestPlanTitleSyncFindsGapsAndExtras(t *testing.T) {
 	if len(plan.Missing) != 2 || plan.Missing[0].Version != "01.01" || plan.Missing[1].Version != "01.03" {
 		t.Fatalf("missing = %+v", plan.Missing)
 	}
-	if len(plan.Extras) != 1 || plan.Extras[0] != extra {
-		t.Fatalf("extras = %+v, want %s", plan.Extras, extra)
-	}
 }
 
-func TestPlanTitleSyncReplacesWrongSizePackage(t *testing.T) {
+func TestPlanTitleSyncFlagsWrongSizePackage(t *testing.T) {
 	root := t.TempDir()
 	tid := "BCUS98114"
-	path := writeCachedPKG(t, root, tid, "01.00")
+	writeCachedPKG(t, root, tid, "01.00")
 	plan, err := PlanTitleSync(root, "ps3", tid, []psn.Update{
 		{Version: "01.00", Size: 99, URL: "https://example.com/update.pkg"},
 	})
 	if err != nil {
 		t.Fatalf("PlanTitleSync: %v", err)
 	}
-	if len(plan.Missing) != 1 || len(plan.Extras) != 1 || plan.Extras[0] != path {
-		t.Fatalf("plan = %+v, want package marked missing and extra", plan)
+	if len(plan.Missing) != 1 {
+		t.Fatalf("plan = %+v, want package marked missing", plan)
 	}
 }
 
@@ -259,23 +256,5 @@ func TestStatusForCounts(t *testing.T) {
 		if got := statusForCounts(test.downloaded, test.total); got != test.want {
 			t.Errorf("statusForCounts(%d, %d) = %s, want %s", test.downloaded, test.total, got, test.want)
 		}
-	}
-}
-
-func TestExtraTitleFolders(t *testing.T) {
-	root := t.TempDir()
-	for _, titleID := range []string{"BCUS98114", "BLES01234"} {
-		if err := os.MkdirAll(filepath.Join(root, "ps3", "updates", "title", titleID), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	extras, err := ExtraTitleFolders(root, "ps3", []string{"BCUS98114"})
-	if err != nil {
-		t.Fatalf("ExtraTitleFolders: %v", err)
-	}
-	want := filepath.Join(root, "ps3", "updates", "title", "BLES01234")
-	if len(extras) != 1 || extras[0] != want {
-		t.Fatalf("extras = %+v, want %s", extras, want)
 	}
 }

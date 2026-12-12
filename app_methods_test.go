@@ -334,7 +334,7 @@ func TestSaveConfigRebuildsPSNClientFromNetworkSettings(t *testing.T) {
 	}
 }
 
-func TestDownloadListAndDeleteLibraryItem(t *testing.T) {
+func TestDownloadAndListLibraryItem(t *testing.T) {
 	_, hdd0Game := makeRPCS3Paths(t)
 	app, _ := startTestAppWith(t, "", &fakePSN{})
 	srv := newPKGServer(t)
@@ -365,20 +365,6 @@ func TestDownloadListAndDeleteLibraryItem(t *testing.T) {
 		t.Fatalf("ListDownloadLibrary = %+v, %v", titles, err)
 	}
 
-	if err := app.DeleteLibraryItems([]string{job.DestPath}); err != nil {
-		t.Fatalf("DeleteLibraryItems: %v", err)
-	}
-	if exists(job.DestPath) {
-		t.Fatal("DeleteLibraryItems left the file in place")
-	}
-	if !hasActivity(app, "library", "Deleted 1 selected library item(s)") {
-		t.Fatal("DeleteLibraryItems did not narrate to the activity log")
-	}
-	outside := filepath.Join(t.TempDir(), "outside.pkg")
-	writeFile(t, outside, []byte("x"))
-	if err := app.DeleteLibraryItems([]string{outside}); err == nil || !exists(outside) {
-		t.Fatalf("DeleteLibraryItems outside the Library: err %v, file kept %v", err, exists(outside))
-	}
 }
 
 func TestEnqueueDownloadRejectsBadRequests(t *testing.T) {
@@ -545,7 +531,7 @@ func TestReconcileTitlePS3(t *testing.T) {
 	}
 }
 
-func TestSyncTitlePS3IsExact(t *testing.T) {
+func TestSyncTitlePS3PreservesExistingPackages(t *testing.T) {
 	srv := newPKGServer(t)
 	fake := &fakePSN{titles: map[string]*psn.Title{}}
 	app, _ := startTestAppWith(t, "", fake)
@@ -575,16 +561,15 @@ func TestSyncTitlePS3IsExact(t *testing.T) {
 	for _, id := range ids {
 		waitForJob(t, app, id, jobs.StateDone)
 	}
-	if exists(stale) {
-		t.Fatal("sync kept a file the server no longer advertises")
+	if !exists(stale) {
+		t.Fatal("sync removed an existing update")
 	}
 	for _, version := range []string{"01.01", "01.02", "01.03"} {
 		if !exists(titleFile(app, "BCUS98114", version)) {
 			t.Fatalf("sync left %s missing", version)
 		}
 	}
-	if !hasActivity(app, "library", "removed 1 file(s) not advertised") ||
-		!hasActivity(app, "library", "queued 2 update packages") {
+	if !hasActivity(app, "library", "queued 2 update packages") {
 		t.Fatal("sync was not narrated")
 	}
 
@@ -594,7 +579,7 @@ func TestSyncTitlePS3IsExact(t *testing.T) {
 	}
 }
 
-func TestSyncAllPS3RemovesTitlesNotInRPCS3(t *testing.T) {
+func TestSyncAllPS3KeepsTitlesNotInRPCS3(t *testing.T) {
 	srv := newPKGServer(t)
 	fake := &fakePSN{titles: map[string]*psn.Title{}}
 	app, _ := startTestAppWith(t, "", fake)
@@ -612,37 +597,12 @@ func TestSyncAllPS3RemovesTitlesNotInRPCS3(t *testing.T) {
 		t.Fatalf("SyncAllPS3 queued %v, want one job", ids)
 	}
 	waitForJob(t, app, ids[0], jobs.StateDone)
-	if exists(filepath.Dir(orphan)) {
-		t.Fatal("SyncAllPS3 kept a title folder RPCS3 does not list")
+	if !exists(orphan) {
+		t.Fatal("SyncAllPS3 removed a title RPCS3 does not list")
 	}
 	if !hasActivity(app, "library", "BLUS30001 sync failed") {
 		t.Fatal("a failing title should be narrated and skipped, not abort the sync")
 	}
-}
-
-func TestSyncSkipsFilesOfActiveDownloads(t *testing.T) {
-	srv := newPKGServer(t)
-	fake := &fakePSN{titles: map[string]*psn.Title{}}
-	app, _ := startTestAppWith(t, "", fake)
-	srv.hold("active.pkg")
-	active := srv.update("01.00", "active.pkg", payloadFor("active"))
-
-	id, err := app.EnqueueDownload(jobs.Request{TitleID: "BLES09999", Mode: "ps3", Update: active})
-	if err != nil {
-		t.Fatal(err)
-	}
-	<-srv.started
-
-	if _, err := app.SyncAllPS3([]rpcs3.Entry{}); err != nil {
-		t.Fatalf("SyncAllPS3: %v", err)
-	}
-	if !hasActivity(app, "library", "because an active download uses it") {
-		t.Fatal("the active download's folder was not protected")
-	}
-	if err := app.CancelJob(id); err != nil {
-		t.Fatal(err)
-	}
-	waitForJob(t, app, id, jobs.StateCanceled)
 }
 
 func TestFolderCommandIsCrossPlatform(t *testing.T) {
