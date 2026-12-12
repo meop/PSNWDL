@@ -267,7 +267,7 @@ Prerelease suffixes remain visible in the app, Linux packages, artifact names, t
 Windows and macOS metadata receives the three-part core version. For example, `1.2.3-rc.1` becomes `1.2.3` only in those
 native numeric fields.
 
-The GitHub Actions pipeline validates every branch and pull request. A push to `master` whose `VERSION` has no existing
+The GitHub Actions pipeline validates every branch and pull request. A push to `main` whose `VERSION` has no existing
 `v<VERSION>` tag builds these artifacts:
 
 - Windows x64 and ARM64: per-user NSIS installer and ZIP archive
@@ -320,9 +320,10 @@ sha256sum --check SHA256SUMS
 ```
 
 It then creates a signed tag, generates the changelog, and publishes the release. A hyphenated version such as
-`1.2.3-rc1` becomes a GitHub prerelease. Configure repository secrets `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` before the
-first release run. These secrets sign the Git tag; platform code-signing and Apple notarization are separate and are not
-yet configured, so Windows may show SmartScreen and macOS may show Gatekeeper warnings for these RC packages.
+`1.2.3-rc1` becomes a GitHub prerelease, published from its `rc-<version>` branch; a stable version publishes from
+`main`. Configure repository secrets `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE` before the first release run. These secrets
+sign the Git tag; platform code-signing and Apple notarization are separate and are not yet configured, so Windows may
+show SmartScreen and macOS may show Gatekeeper warnings for these RC packages.
 
 ### Application icons
 

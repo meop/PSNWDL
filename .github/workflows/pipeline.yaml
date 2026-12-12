@@ -12,7 +12,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/rc-') }}
 
 permissions:
   contents: read
@@ -31,6 +31,7 @@ jobs:
       changed: ${{ steps.check.outputs.changed }}
       new_version: ${{ steps.check.outputs.version }}
       prerelease: ${{ steps.check.outputs.prerelease }}
+      release: ${{ steps.check.outputs.release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -57,6 +58,13 @@ jobs:
               echo "prerelease=true" >> "$GITHUB_OUTPUT"
             else
               echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            fi
+            # a prerelease publishes from its rc- branch, a release from main
+            if [[ "$GITHUB_EVENT_NAME" == push ]] && {
+              { [[ "$VERSION" == *-* ]] && [[ "$GITHUB_REF" == refs/heads/rc-* ]]; } ||
+              { [[ "$VERSION" != *-* ]] && [[ "$GITHUB_REF" == refs/heads/main ]]; }
+            }; then
+              echo "release=true" >> "$GITHUB_OUTPUT"
             fi
           fi
 
@@ -196,7 +204,7 @@ jobs:
   build:
     name: Build ${{ matrix.name }}
     needs: [version, validate, test]
-    if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/master' && needs.version.outputs.changed == 'true')
+    if: github.event_name == 'workflow_dispatch' || (needs.version.outputs.release == 'true')
     runs-on: ${{ matrix.runner }}
     env:
       CGO_ENABLED: ${{ matrix.os == 'windows' && '0' || '1' }}
@@ -385,7 +393,7 @@ jobs:
   release:
     name: Release
     needs: [version, build]
-    if: github.event_name != 'workflow_dispatch' && github.ref == 'refs/heads/master' && needs.version.outputs.changed == 'true'
+    if: github.event_name != 'workflow_dispatch' && needs.version.outputs.release == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -471,7 +479,7 @@ jobs:
   distribution:
     name: Distribution packages
     needs: [version, release]
-    if: github.ref == 'refs/heads/master' && needs.version.outputs.changed == 'true' && needs.version.outputs.prerelease == 'false'
+    if: needs.version.outputs.release == 'true' && needs.version.outputs.prerelease == 'false'
     uses: ./.github/workflows/distribution.yaml
     with:
       version: ${{ needs.version.outputs.new_version }}
