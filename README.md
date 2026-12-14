@@ -65,7 +65,8 @@ versions must pass its review process before becoming available on the normal fe
 ## Features
 
 - **Title search** — look up a Title ID (e.g. `BCUS98114`) on PS3/PS4/Vita to see the game title, firmware requirement,
-  update version, and package size. PS3 can optionally include DRM-free packages when Sony advertises them.
+  update version, and package size. Firmware requirements use release versions where Sony’s encoding is recognized. PS3
+  can optionally include DRM-free packages when Sony advertises them.
 - **Latest firmware browser** — per-console firmware currently advertised by Sony's regional update lists, deduplicated
   by version.
 - **Shared download queue** — one application-wide concurrency limit covers Download and Emulator actions. The header

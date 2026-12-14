@@ -14,7 +14,7 @@ import (
 const validVitaVerXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <titlepatch status="OK" titleid="PCSA00001">
   <tag name="00_00_00">
-    <package version="01.10" size="65536" sha1sum="aabbccddaabbccddaabbccddaabbccddaabbccdd" url="https://example.com/PCSA00001-v01.10.pkg" psp2_system_ver="03.60"/>
+    <package version="01.10" size="65536" sha1sum="aabbccddaabbccddaabbccddaabbccddaabbccdd" url="https://example.com/PCSA00001-v01.10.pkg" psp2_system_ver="22151168"/>
     <package version="01.11" size="131072" sha1sum="11223344112233441122334411223344112233dd" url="https://example.com/PCSA00001-v01.11.pkg" psp2_system_ver="03.60"/>
   </tag>
 </titlepatch>`
@@ -42,8 +42,8 @@ func TestParseVitaVerXML_Valid(t *testing.T) {
 	if got.Updates[0].URL != "https://example.com/PCSA00001-v01.10.pkg" {
 		t.Errorf("Updates[0].URL = %q", got.Updates[0].URL)
 	}
-	if got.Updates[0].SystemVersion != "03.60" {
-		t.Errorf("Updates[0].SystemVersion = %q, want 03.60", got.Updates[0].SystemVersion)
+	if got.Updates[0].SystemVersion != "1.52" || got.Updates[1].SystemVersion != "3.60" {
+		t.Errorf("system versions = %q, %q; want 1.52 and 3.60", got.Updates[0].SystemVersion, got.Updates[1].SystemVersion)
 	}
 }
 

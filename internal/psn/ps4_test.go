@@ -14,7 +14,7 @@ import (
 const validPS4VerXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <titlepatch status="OK" titleid="CUSA00001">
   <tag name="00_00_00">
-    <package version="01.02" size="204800" sha1sum="aabbccddaabbccddaabbccddaabbccddaabbccdd" manifest_url="https://example.com/manifest1.json" ps4_system_ver="09.00" content_id="EP0001-CUSA00001_00-GAME000000000001"/>
+    <package version="01.02" size="204800" sha1sum="aabbccddaabbccddaabbccddaabbccddaabbccdd" manifest_url="https://example.com/manifest1.json" system_ver="123011072" content_id="EP0001-CUSA00001_00-GAME000000000001"/>
     <package version="01.03" size="409600" sha1sum="11223344112233441122334411223344112233dd" url="https://example.com/CUSA00001-v01.03.pkg" ps4_system_ver="09.00"/>
   </tag>
 </titlepatch>`
@@ -42,8 +42,8 @@ func TestParsePS4VerXML_Valid(t *testing.T) {
 	if got.Updates[1].URL != "https://example.com/CUSA00001-v01.03.pkg" {
 		t.Errorf("Updates[1].URL = %q, want direct pkg url", got.Updates[1].URL)
 	}
-	if got.Updates[0].SystemVersion != "09.00" {
-		t.Errorf("Updates[0].SystemVersion = %q, want 09.00", got.Updates[0].SystemVersion)
+	if got.Updates[0].SystemVersion != "7.55" || got.Updates[1].SystemVersion != "9.00" {
+		t.Errorf("system versions = %q, %q; want 7.55 and 9.00", got.Updates[0].SystemVersion, got.Updates[1].SystemVersion)
 	}
 }
 

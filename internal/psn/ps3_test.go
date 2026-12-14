@@ -23,12 +23,12 @@ func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 const validPS3VerXML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <titlepatch status="OK" titleid="BCUS98114">
   <tag name="00_00_00">
-    <package version="01.04" size="1024" sha1sum="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" url="http://example.com/u1.pkg" ps3_system_ver="03.55">
+    <package version="01.04" size="1024" sha1sum="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" url="http://example.com/u1.pkg" ps3_system_ver="04.1000">
       <paramsfo>
         <TITLE>Gran Turismo 5</TITLE>
       </paramsfo>
     </package>
-    <package version="01.05" size="2048" sha1sum="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" url="http://example.com/u2.pkg" ps3_system_ver="03.55" drm_type="0">
+    <package version="01.05" size="2048" sha1sum="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" url="http://example.com/u2.pkg" ps3_system_ver="04.1000" drm_type="0">
       <paramsfo>
         <TITLE>Gran Turismo 5</TITLE>
       </paramsfo>
@@ -83,8 +83,8 @@ func TestParsePS3VerXML_Valid(t *testing.T) {
 	if got.Updates[1].DRMType != "0" {
 		t.Errorf("Updates[1].DRMType = %q, want 0", got.Updates[1].DRMType)
 	}
-	if got.Updates[0].SystemVersion != "03.55" {
-		t.Errorf("SystemVersion = %q, want 03.55", got.Updates[0].SystemVersion)
+	if got.Updates[0].SystemVersion != "4.10" {
+		t.Errorf("SystemVersion = %q, want 4.10", got.Updates[0].SystemVersion)
 	}
 }
 
@@ -92,7 +92,7 @@ func TestParsePS3VerXML_DRMFreeRows(t *testing.T) {
 	xml := `<?xml version="1.0"?>
 <titlepatch status="OK" titleid="NPEA00001">
   <tag name="00_00_00">
-    <package version="01.00" size="1024" sha1sum="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" url="http://example.com/regular.pkg" ps3_system_ver="03.55">
+    <package version="01.00" size="1024" sha1sum="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" url="http://example.com/regular.pkg" ps3_system_ver="04.1000">
       <paramsfo><TITLE>Sample Game</TITLE></paramsfo>
       <url size="512" sha1sum="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" url="http://example.com/drm-free.pkg"/>
     </package>

@@ -1,6 +1,8 @@
 package psn
 
 import (
+	"encoding/json"
+	"os"
 	"testing"
 )
 
@@ -60,25 +62,22 @@ func TestParsePS3FirmwareTXT_Empty(t *testing.T) {
 	}
 }
 
-func TestNormalisePS3Version(t *testing.T) {
-	cases := []struct {
-		in   string
-		want string
-	}{
-		{"0490", "4.90"},
-		{"4.9300", "4.93"},
-		{"4.9300-", "4.93"},
-		{"0355", "3.55"},
-		{"0482", "4.82"},
-		{"0100", "1.00"},
-		// non-standard: pass through unchanged
-		{"490", "490"},
-		{"", ""},
+func TestSharedFirmwareVersionVectors(t *testing.T) {
+	data, err := os.ReadFile("../../docs/sony-firmware-versions.json")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, tc := range cases {
-		got := normalisePS3Version(tc.in)
-		if got != tc.want {
-			t.Errorf("normalisePS3Version(%q) = %q, want %q", tc.in, got, tc.want)
+	var cases []struct{ Platform, Raw, Version string }
+	if err := json.Unmarshal(data, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, example := range cases {
+		normalise := normalisePackedFirmwareVersion
+		if example.Platform == "ps3" {
+			normalise = normalisePS3Version
+		}
+		if got := normalise(example.Raw); got != example.Version {
+			t.Errorf("%s %q = %q, want %q", example.Platform, example.Raw, got, example.Version)
 		}
 	}
 }

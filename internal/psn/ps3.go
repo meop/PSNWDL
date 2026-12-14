@@ -167,7 +167,7 @@ func parsePS3VerXMLWithOptions(body []byte, expectedTID string, includeDRMFree b
 			Size:          p.Size,
 			SHA1Sum:       p.SHA1Sum,
 			URL:           p.URL,
-			SystemVersion: p.SystemVersion,
+			SystemVersion: normalisePS3Version(p.SystemVersion),
 			DRMType:       p.DRMType,
 		})
 		if includeDRMFree {
@@ -184,7 +184,7 @@ func parsePS3VerXMLWithOptions(body []byte, expectedTID string, includeDRMFree b
 					Size:          u.Size,
 					SHA1Sum:       u.SHA1Sum,
 					URL:           u.URL,
-					SystemVersion: p.SystemVersion,
+					SystemVersion: normalisePS3Version(p.SystemVersion),
 					DRMType:       "drm_free",
 				})
 			}

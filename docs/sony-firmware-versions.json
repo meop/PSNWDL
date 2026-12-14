@@ -1,0 +1,92 @@
+[
+  {
+    "platform": "ps3",
+    "raw": "0493",
+    "version": "4.93"
+  },
+  {
+    "platform": "ps3",
+    "raw": "4.9300-",
+    "version": "4.93"
+  },
+  {
+    "platform": "ps3",
+    "raw": "04.1000",
+    "version": "4.10"
+  },
+  {
+    "platform": "ps3",
+    "raw": "0.4.1000",
+    "version": "4.10"
+  },
+  {
+    "platform": "ps3",
+    "raw": "04.0100",
+    "version": "4.01"
+  },
+  {
+    "platform": "ps3",
+    "raw": "03.55",
+    "version": "3.55"
+  },
+  {
+    "platform": "ps3",
+    "raw": "0100",
+    "version": "1.00"
+  },
+  {
+    "platform": "ps3",
+    "raw": "04.1002",
+    "version": "04.1002"
+  },
+  {
+    "platform": "ps3",
+    "raw": "490",
+    "version": "490"
+  },
+  {
+    "platform": "ps3",
+    "raw": "",
+    "version": ""
+  },
+  {
+    "platform": "ps4",
+    "raw": "123011072",
+    "version": "7.55"
+  },
+  {
+    "platform": "ps4",
+    "raw": "67436544",
+    "version": "4.05"
+  },
+  {
+    "platform": "ps4",
+    "raw": "09.00",
+    "version": "9.00"
+  },
+  {
+    "platform": "ps_vita",
+    "raw": "22151168",
+    "version": "1.52"
+  },
+  {
+    "platform": "ps_vita",
+    "raw": "23461888",
+    "version": "1.66"
+  },
+  {
+    "platform": "ps_vita",
+    "raw": "03.60",
+    "version": "3.60"
+  },
+  {
+    "platform": "ps_vita",
+    "raw": "123",
+    "version": "123"
+  },
+  {
+    "platform": "ps4",
+    "raw": "",
+    "version": ""
+  }
+]

@@ -125,7 +125,7 @@ func parseVitaVerXML(body []byte, expectedTID string) (*Title, error) {
 			Size:          p.Size,
 			SHA1Sum:       p.SHA1Sum,
 			URL:           p.URL,
-			SystemVersion: p.SystemVersion,
+			SystemVersion: normalisePackedFirmwareVersion(p.SystemVersion),
 		})
 		if t.Name == "" {
 			t.Name = p.ParamSFO.name()

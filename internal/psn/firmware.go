@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -135,28 +137,43 @@ func parsePS3FirmwareTXT(body []byte, region string) ([]FirmwareEntry, error) {
 	return entries, scanner.Err()
 }
 
-// normalisePS3Version converts Sony's version token to "X.XX" form, e.g.
-// "0490" to "4.90", and returns any other form as-is.
+var ps3FirmwareToken = regexp.MustCompile(`^([0-9]{2})([0-9]{2})$`)
+var ps3FirmwareDotted = regexp.MustCompile(`^(?:0\.)?([0-9]{1,2})\.([0-9]{2})(?:00)?$`)
+
 func normalisePS3Version(raw string) string {
-	raw = strings.TrimSpace(raw)
-	raw = strings.TrimSuffix(raw, "-")
-	if strings.Count(raw, ".") == 1 {
-		parts := strings.Split(raw, ".")
-		if len(parts) == 2 && len(parts[1]) > 2 {
-			return parts[0] + "." + parts[1][:2]
-		}
+	raw = strings.TrimSuffix(strings.TrimSpace(raw), "-")
+	match := ps3FirmwareDotted.FindStringSubmatch(raw)
+	if match == nil {
+		match = ps3FirmwareToken.FindStringSubmatch(raw)
+	}
+	if match == nil {
 		return raw
 	}
-	if len(raw) == 4 {
-		trimmed := strings.TrimLeft(raw, "0")
-		if len(trimmed) == 3 {
-			return trimmed[:1] + "." + trimmed[1:]
-		}
-		if len(trimmed) == 4 {
-			return trimmed[:2] + "." + trimmed[2:]
-		}
+	major := strings.TrimLeft(match[1], "0")
+	if major == "" {
+		major = "0"
 	}
-	return raw
+	return major + "." + match[2]
+}
+
+var dottedFirmwareRelease = regexp.MustCompile(`^([0-9]{1,2})\.([0-9]{2})$`)
+
+// PS4 and Vita encode the release digits in the upper two bytes.
+func normalisePackedFirmwareVersion(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if match := dottedFirmwareRelease.FindStringSubmatch(raw); match != nil {
+		major, _ := strconv.Atoi(match[1])
+		return fmt.Sprintf("%d.%s", major, match[2])
+	}
+	packed, err := strconv.ParseUint(raw, 10, 32)
+	if err != nil || packed == 0 || packed&0xffff != 0 {
+		return raw
+	}
+	major, minor := packed>>24, (packed>>16)&0xff
+	if major>>4 > 9 || major&0xf > 9 || minor>>4 > 9 || minor&0xf > 9 {
+		return raw
+	}
+	return fmt.Sprintf("%x.%02x", major, minor)
 }
 
 const ps4FirmwareEndpoint = "https://f%s01.ps4.update.playstation.net/update/ps4/list/%s/ps4-updatelist.xml"
