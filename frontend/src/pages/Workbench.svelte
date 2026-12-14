@@ -714,7 +714,7 @@
     return `${entry.region}-${entry.type || 'Firmware'}-${entry.version}-${entry.url}`
   }
 
-  function libraryVersions(title: Title): string {
+  function libraryVersions(title: Title): string[] {
     const versions = new Set<string>()
     for (const file of title.files ?? []) {
       if (!file.version) continue
@@ -722,7 +722,7 @@
       const variant = file.firmware_type
       versions.add(variant && variant !== 'firmware' ? `v${version} (${variant})` : `v${version}`)
     }
-    return [...versions].join(', ')
+    return [...versions]
   }
 
   function parentPath(path: string): string {
@@ -849,7 +849,7 @@
                       <div class="font-mono text-muted-soft">{row.titleId}</div>
                     {/if}
                   </td>
-                  <td class="font-mono">{row.systemVersion ? `v${row.systemVersion} +` : '—'}</td>
+                  <td class="font-mono">{row.systemVersion ? `v${row.systemVersion}+` : '—'}</td>
                 {/if}
                 <td class="font-mono">
                   v{row.version}
@@ -1002,30 +1002,38 @@
   <section class="library-panel panel flex min-h-0 flex-col overflow-hidden">
     {#snippet archiveGroup(label: string, root: string, folders: Title[], isFirmware: boolean)}
       {#if folders.length > 0}
-        <section aria-label={label}>
-          <div class="flex items-center justify-between gap-3 bg-surface-2 px-3 py-2">
-            <h3 class="font-semibold text-fg" title={root}>{label}</h3>
-            <button onclick={() => OpenFolder(root)} class="btn btn-secondary" aria-label={`Open ${label} folder`}>Open</button>
-          </div>
-          <ul class="divide-y divide-border">
-            {#each folders as folder (folder.path)}
-              {@const name = isFirmware ? folder.region || 'Unknown region' : folder.name || folder.title_id}
-              {@const versions = libraryVersions(folder)}
-              <li class="flex items-center justify-between gap-3 px-3 py-2">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-baseline gap-x-2">
-                    <span class="font-semibold text-fg-strong [overflow-wrap:anywhere]" title={folder.path}>{name}</span>
-                    {#if !isFirmware && name !== folder.title_id}
-                      <span class="font-mono text-muted-soft">{folder.title_id}</span>
-                    {/if}
-                  </div>
-                  <div class="font-mono text-muted">{versions || 'Unknown version'}</div>
-                </div>
-                <button onclick={() => OpenFolder(folder.path)} class="btn btn-secondary shrink-0" aria-label={`Open ${name} folder`}>Open</button>
-              </li>
-            {/each}
-          </ul>
-        </section>
+        <div class="relative">
+          <details open>
+            <summary class="cursor-pointer bg-surface-2 px-3 py-2 pr-20 font-semibold text-fg" title={root}>
+              {label}
+            </summary>
+            <ul class="divide-y divide-border">
+              {#each folders as folder (folder.path)}
+                {@const name = isFirmware ? folder.region || 'Unknown region' : folder.name || folder.title_id}
+                {@const versions = libraryVersions(folder)}
+                <li class="relative">
+                  <details>
+                    <summary class="cursor-pointer py-2 pl-7 pr-20 font-semibold text-fg-strong [overflow-wrap:anywhere]" title={folder.path}>
+                      {name}
+                      {#if !isFirmware && name !== folder.title_id}
+                        <span class="ml-1 font-mono font-normal text-muted-soft">{folder.title_id}</span>
+                      {/if}
+                    </summary>
+                    <ul class="bg-inset py-1 pl-12 pr-3 font-mono text-muted">
+                      {#each versions as version (version)}
+                        <li class="py-1">{version}</li>
+                      {:else}
+                        <li class="py-1">Unknown version</li>
+                      {/each}
+                    </ul>
+                  </details>
+                  <button onclick={() => OpenFolder(folder.path)} class="btn btn-secondary library-open" aria-label={`Open ${name} folder`}>Open</button>
+                </li>
+              {/each}
+            </ul>
+          </details>
+          <button onclick={() => OpenFolder(root)} class="btn btn-secondary library-open" aria-label={`Open ${label} folder`}>Open</button>
+        </div>
       {/if}
     {/snippet}
 
@@ -1156,6 +1164,14 @@
 
   tbody tr:hover {
     background: var(--c-surface-2);
+  }
+
+  .library-open {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.75rem;
+    min-height: 1.5rem;
+    padding-block: 0.125rem;
   }
 
   @media (max-width: 900px) {

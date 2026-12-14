@@ -72,8 +72,8 @@ versions must pass its review process before becoming available on the normal fe
 - **Shared download queue** — one application-wide concurrency limit covers Download and Emulator actions. The header
   Queue flyout shows active jobs and cancellation; packages are verified with final size/SHA-1 checks and automatic
   retries.
-- **Library** — shows one row per game or firmware region, with its stored versions and a shortcut to open the folder.
-  Game folders appear in alphabetical order. Hover over a folder label to see its path.
+- **Library** — expand an archive and then a game or firmware region to see its stored versions. Game folders appear in
+  alphabetical order. Hover over a folder label to see its path, or click Open to browse the folder.
 - **RPCS3 downloads (PS3 only)** — lists games alphabetically by their RPCS3 names and compares newer updates with the
   Library. Download and Download all fetch the packages still needed by RPCS3. **Show missing games** reveals entries
   whose game folders are unavailable and displays their count.
