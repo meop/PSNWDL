@@ -52,8 +52,9 @@ func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 	if byID["firmware"].Path != firmwareDir {
 		t.Errorf("firmware title = %+v", byID["firmware"])
 	}
-	if byID["firmware"].Region != "us" {
-		t.Errorf("firmware region = %q, want us", byID["firmware"].Region)
+	if firmware := byID["firmware"]; firmware.Region != "us" || firmware.LatestVersion != "4.93" ||
+		len(firmware.Files) != 1 || firmware.Files[0].Version != "4.93" {
+		t.Errorf("firmware = %+v, want US firmware version 4.93", firmware)
 	}
 	if byID["BCUS98114"].Path != titleDir || byID["BCUS98114"].FileCount != 1 {
 		t.Errorf("download title = %+v", byID["BCUS98114"])

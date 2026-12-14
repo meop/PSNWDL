@@ -158,6 +158,11 @@ func scanTitle(mode, dir, titleID string) (Title, error) {
 		}
 		if titleID == "firmware" {
 			file.FirmwareType = layout.FirmwareType(relative)
+			if file.Version == "" {
+				if match := legacyFirmwareName.FindStringSubmatch(file.Name); match != nil {
+					file.Version = match[1]
+				}
+			}
 		}
 		title.FileCount++
 		title.TotalSize += file.Size
@@ -191,6 +196,7 @@ func kindFromName(name string) string {
 	}
 }
 
+var legacyFirmwareName = regexp.MustCompile(`(?i)^firmware_([0-9]+(?:[.-][0-9]+)+)\.pup$`)
 var versionNumbers = regexp.MustCompile(`[0-9]+`)
 
 func compareVersion(a, b string) int {
