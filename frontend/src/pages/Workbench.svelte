@@ -195,7 +195,7 @@
         })
       }
     }
-    return rows.sort((a, b) => compareVersion(b.version, a.version))
+    return rows.sort((a, b) => compareNatural(b.version, a.version))
   })
 
   interface DownloadRow {
@@ -215,12 +215,16 @@
 
   let modeLibraryTitles = $derived(libraryState.titles.filter((title) => title.mode === mode))
   let firmwareLibraryRegions = $derived(modeLibraryTitles.filter((title) => title.title_id === 'firmware'))
-  let gameLibraryTitles = $derived(modeLibraryTitles.filter((title) => title.title_id !== 'firmware'))
+  let gameLibraryTitles = $derived(
+    modeLibraryTitles.filter((title) => title.title_id !== 'firmware').sort((a, b) => compareNatural(a.path, b.path))
+  )
   let firmwareLibraryRoot = $derived(firmwareLibraryRegions.length > 0 ? parentPath(firmwareLibraryRegions[0].path) : '')
   let titleLibraryRoot = $derived(gameLibraryTitles.length > 0 ? parentPath(gameLibraryTitles[0].path) : '')
   let missingInstallCount = $derived(emulatorState.rows.filter((row) => row.missing).length)
   let visibleEmulatorRows = $derived(
-    showMissingInstalls && missingInstallCount > 0 ? emulatorState.rows : emulatorState.rows.filter((row) => !row.missing)
+    emulatorState.rows.filter((row) => showMissingInstalls || !row.missing).sort((a, b) =>
+      compareNatural(a.name || a.title_id, b.name || b.title_id) || compareNatural(a.title_id, b.title_id)
+    )
   )
 
   async function ensureEmulatorBooted() {
@@ -716,7 +720,7 @@
     setTableMinWidth(table, measured.total + applied)
   }
 
-  function compareVersion(a: string, b: string): number {
+  function compareNatural(a: string, b: string): number {
     return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
   }
 

@@ -71,10 +71,11 @@ versions must pass its review process before becoming available on the normal fe
 - **Shared download queue** — one application-wide concurrency limit covers Download and Emulator actions. The header
   Queue flyout shows active jobs and cancellation; packages are verified with final size/SHA-1 checks and automatic
   retries.
-- **Library** — shows stored title updates and firmware grouped by region, with shortcuts to open their folders.
-- **RPCS3 downloads (PS3 only)** — shows whether each game is up to date and compares newer updates with the Library.
-  Download and Download all fetch the packages still needed by RPCS3. **Show missing games** reveals entries whose game
-  folders are unavailable and displays their count.
+- **Library** — shows stored title updates in folder-name order and firmware grouped by region, with shortcuts to open
+  their folders.
+- **RPCS3 downloads (PS3 only)** — lists games alphabetically by their RPCS3 names and compares newer updates with the
+  Library. Download and Download all fetch the packages still needed by RPCS3. **Show missing games** reveals entries
+  whose game folders are unavailable and displays their count.
 - **RPCS3 install (PS3)** — Install and Install all install Library packages for the listed games in version order. The
   app compares package versions with both the game's version and the version installed in RPCS3. Game titles use the
   original display text. Generated archive folders omit trademark and service-mark symbols.
