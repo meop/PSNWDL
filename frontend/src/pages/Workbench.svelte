@@ -44,6 +44,10 @@
   type Source = 'title' | 'firmware'
   type Title = downloads.Title
   const EMULATOR_COLUMN_LABELS = ['Game', 'Status', 'Actions']
+  const DOWNLOAD_COLUMN_LABELS = {
+    title: ['Title', 'Firmware Version', 'Version', 'Size', 'Action'],
+    firmware: ['Region', 'Version', 'Size', 'Action'],
+  }
 
   let { mode, defaultDownload = 'firmware', appConfig }: Props = $props()
   const initialMode = untrack(() => mode)
@@ -75,16 +79,17 @@
   let checkingServer = $state(false)
   let emulatorRefreshGeneration = 0
   let localRefreshGeneration = 0
-  let downloadColumnWidths = $state([100, 90, 180, 80, 120])
-  let emulatorColumnWidths = $state([220, 150, 210])
-  let downloadTableMinWidth = $state(0)
-  let emulatorTableMinWidth = $state(0)
+  const tableLayouts = $state({
+    title: { widths: [174, 104, 90, 80, 120], minWidth: 0 },
+    firmware: { widths: [120, 120, 80, 120], minWidth: 0 },
+    emulator: { widths: [220, 150, 210], minWidth: 0 },
+  })
+  let downloadLayout = $derived(tableLayouts[source])
   let titleState = $derived(searchState[mode])
   let normalizedID = $derived(titleState.titleID.trim().toUpperCase())
   let canSearch = $derived(/^[A-Z]{4}\d{5}$/.test(normalizedID) && !titleState.loading && mode !== 'ps5')
   let canSourceSearch = $derived(source === 'firmware' ? !$fetching[mode] : canSearch)
   let cachedFirmware = $derived($cache[mode] ?? null)
-  let downloadColumnLabels = $derived(['Kind', 'Version', source === 'firmware' ? 'Region' : 'Title ID', 'Size', 'Action'])
   let firmwareLoading = $derived($fetching[mode] && !cachedFirmware?.list)
   let sourceError = $derived((source === 'title' ? titleState.error : null) || downloadError)
   let emulatorSyncActive = $derived(emulatorSyncJobIDs.length > 0)
@@ -652,36 +657,31 @@
     return '—'
   }
 
-  function measureColumns(event: Event, table: 'download' | 'emulator'): { widths: number[]; total: number } {
+  function measureColumns(event: Event, table: keyof typeof tableLayouts): typeof tableLayouts.emulator {
     const tableElement = (event.currentTarget as HTMLElement).closest('table')
     const cells = tableElement ? Array.from(tableElement.querySelectorAll<HTMLTableCellElement>('thead th')) : []
     const measured = cells.map((cell) => cell.getBoundingClientRect().width)
-    const widths = table === 'download' ? downloadColumnWidths : emulatorColumnWidths
+    const layout = tableLayouts[table]
+    const widths = layout.widths
     if (measured.length === widths.length) {
       widths.splice(0, widths.length, ...measured)
     }
-    const total = tableElement?.getBoundingClientRect().width ?? widths.reduce((sum, width) => sum + width, 0)
-    if (table === 'download') downloadTableMinWidth = total
-    else emulatorTableMinWidth = total
-    return { widths, total }
+    layout.minWidth = tableElement?.getBoundingClientRect().width ?? widths.reduce((sum, width) => sum + width, 0)
+    return layout
   }
 
-  function setTableMinWidth(table: 'download' | 'emulator', width: number) {
-    if (table === 'download') downloadTableMinWidth = width
-    else emulatorTableMinWidth = width
-  }
-
-  function resizeColumn(event: PointerEvent, table: 'download' | 'emulator', index: number) {
+  function resizeColumn(event: PointerEvent, table: keyof typeof tableLayouts, index: number) {
     event.preventDefault()
-    const measured = measureColumns(event, table)
-    const widths = measured.widths
+    const layout = measureColumns(event, table)
+    const widths = layout.widths
+    const initialWidth = layout.minWidth
     const startX = event.clientX
     const starts = [...widths]
 
     const move = (nextEvent: PointerEvent) => {
       const delta = Math.max(64 - starts[index], nextEvent.clientX - startX)
       widths[index] = starts[index] + delta
-      setTableMinWidth(table, measured.total + delta)
+      layout.minWidth = initialWidth + delta
     }
     const stop = () => {
       window.removeEventListener('pointermove', move)
@@ -691,15 +691,15 @@
     window.addEventListener('pointerup', stop)
   }
 
-  function resizeColumnWithKeyboard(event: KeyboardEvent, table: 'download' | 'emulator', index: number) {
+  function resizeColumnWithKeyboard(event: KeyboardEvent, table: keyof typeof tableLayouts, index: number) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    const measured = measureColumns(event, table)
+    const layout = measureColumns(event, table)
     const delta = event.key === 'ArrowLeft' ? -8 : 8
-    const nextWidth = Math.max(64, measured.widths[index] + delta)
-    const applied = nextWidth - measured.widths[index]
-    measured.widths[index] = nextWidth
-    setTableMinWidth(table, measured.total + applied)
+    const nextWidth = Math.max(64, layout.widths[index] + delta)
+    const applied = nextWidth - layout.widths[index]
+    layout.widths[index] = nextWidth
+    layout.minWidth += applied
   }
 
   function compareNatural(a: string, b: string): number {
@@ -810,23 +810,23 @@
                 : 'No firmware updates to show.'
         } />
       {:else}
-        <table class="data-table table-fixed" style={downloadTableMinWidth ? `min-width: ${downloadTableMinWidth}px` : undefined}>
+        <table class="data-table table-fixed" style={downloadLayout.minWidth ? `min-width: ${downloadLayout.minWidth}px` : undefined}>
           <colgroup>
-            {#each downloadColumnWidths as width, index (index)}
+            {#each downloadLayout.widths as width, index (index)}
               <col style={`width: ${width}px`} />
             {/each}
           </colgroup>
           <thead>
             <tr>
-              {#each downloadColumnLabels as label, index (label)}
+              {#each DOWNLOAD_COLUMN_LABELS[source] as label, index (label)}
                 <th>
                   {label}
                   <button
                     type="button"
                     class="column-resizer"
                     aria-label={`Resize ${label} column`}
-                    onpointerdown={(event) => resizeColumn(event, 'download', index)}
-                    onkeydown={(event) => resizeColumnWithKeyboard(event, 'download', index)}
+                    onpointerdown={(event) => resizeColumn(event, source, index)}
+                    onkeydown={(event) => resizeColumnWithKeyboard(event, source, index)}
                   ></button>
                 </th>
               {/each}
@@ -835,13 +835,26 @@
           <tbody>
             {#each downloadRows as row (row.key)}
               <tr aria-disabled={downloaded(row) || isQueued(row)}>
-                <td>{row.kind}</td>
-                <td class="font-mono">v{row.version}</td>
-                <td class="truncate text-muted">
-                  {#if row.kind === 'Firmware'}
+                {#if source === 'firmware'}
+                  <td>
                     {row.region}
-                  {:else}
-                    {row.titleId}{row.systemVersion ? ` · FW ${row.systemVersion}` : ''}
+                    {#if row.type && row.type !== 'Firmware'}
+                      <div class="text-muted">{row.type}</div>
+                    {/if}
+                  </td>
+                {:else}
+                  <td>
+                    {row.titleName}
+                    {#if row.titleName !== row.titleId}
+                      <div class="font-mono text-muted-soft">{row.titleId}</div>
+                    {/if}
+                  </td>
+                  <td class="font-mono">{row.systemVersion ? `v${row.systemVersion}` : '—'}</td>
+                {/if}
+                <td class="font-mono">
+                  v{row.version}
+                  {#if row.kind === 'DRM-free'}
+                    <div class="font-sans text-muted">DRM-free</div>
                   {/if}
                 </td>
                 <td class="text-muted">{formatSize(row.size)}</td>
@@ -924,9 +937,9 @@
             message={missingInstallCount === 1 ? 'The game folder was not found.' : 'The game folders were not found.'}
           />
         {:else}
-          <table class="data-table table-fixed" style={emulatorTableMinWidth ? `min-width: ${emulatorTableMinWidth}px` : undefined}>
+          <table class="data-table table-fixed" style={tableLayouts.emulator.minWidth ? `min-width: ${tableLayouts.emulator.minWidth}px` : undefined}>
             <colgroup>
-              {#each emulatorColumnWidths as width, index (index)}
+              {#each tableLayouts.emulator.widths as width, index (index)}
                 <col style={`width: ${width}px`} />
               {/each}
             </colgroup>
