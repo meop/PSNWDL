@@ -43,7 +43,6 @@
 
   type Source = 'title' | 'firmware'
   type Title = downloads.Title
-  type File = downloads.File
   const EMULATOR_COLUMN_LABELS = ['Game', 'Status', 'Actions']
 
   let { mode, defaultDownload = 'firmware', appConfig }: Props = $props()
@@ -76,7 +75,6 @@
   let checkingServer = $state(false)
   let emulatorRefreshGeneration = 0
   let localRefreshGeneration = 0
-  let expandedLibraryTitles = $state<Record<string, boolean>>({})
   let downloadColumnWidths = $state([100, 90, 180, 80, 120])
   let emulatorColumnWidths = $state([220, 150, 210])
   let downloadTableMinWidth = $state(0)
@@ -594,22 +592,6 @@
     return !emulatorState.hdd0Input
   }
 
-  function filesForTitles(titles: Title[]): File[] {
-    return titles.flatMap((title) => title.files ?? [])
-  }
-
-  function totalFileSize(files: File[]): number {
-    return files.reduce((total, file) => total + file.size, 0)
-  }
-
-  function titleExpanded(path: string): boolean {
-    return expandedLibraryTitles[path] ?? true
-  }
-
-  function toggleTitleExpanded(path: string) {
-    expandedLibraryTitles[path] = !titleExpanded(path)
-  }
-
   function trackEmulatorJobs(jobIDs: string[]) {
     emulatorSyncJobIDs = [...new Set([...emulatorSyncJobIDs, ...jobIDs])]
   }
@@ -732,10 +714,15 @@
     return `${entry.region}-${entry.type || 'Firmware'}-${entry.version}-${entry.url}`
   }
 
-  function labelForFile(file: File): string {
-    const version = file.version ? `v${file.version}` : 'unknown version'
-    const variant = file.firmware_type && file.firmware_type !== 'firmware' ? `${file.firmware_type} · ` : ''
-    return `${variant}${version} · ${formatSize(file.size)}`
+  function libraryVersions(title: Title): string {
+    const versions = new Set<string>()
+    for (const file of title.files ?? []) {
+      if (!file.version) continue
+      const version = file.version.replace(/(?: part [1-9][0-9]*)?(?:_drm_free)?$/, '')
+      const variant = file.firmware_type
+      versions.add(variant && variant !== 'firmware' ? `v${version} (${variant})` : `v${version}`)
+    }
+    return [...versions].join(', ')
   }
 
   function parentPath(path: string): string {
@@ -1000,6 +987,35 @@
   </section>
 
   <section class="library-panel panel flex min-h-0 flex-col overflow-hidden">
+    {#snippet archiveGroup(label: string, root: string, folders: Title[], isFirmware: boolean)}
+      {#if folders.length > 0}
+        <section aria-label={label}>
+          <div class="flex items-center justify-between gap-3 bg-surface-2 px-3 py-2">
+            <h3 class="font-semibold text-fg" title={root}>{label}</h3>
+            <button onclick={() => OpenFolder(root)} class="btn btn-secondary" aria-label={`Open ${label} folder`}>Open</button>
+          </div>
+          <ul class="divide-y divide-border">
+            {#each folders as folder (folder.path)}
+              {@const name = isFirmware ? folder.region || 'Unknown region' : folder.name || folder.title_id}
+              {@const versions = libraryVersions(folder)}
+              <li class="flex items-center justify-between gap-3 px-3 py-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="font-semibold text-fg-strong [overflow-wrap:anywhere]" title={folder.path}>{name}</span>
+                    {#if !isFirmware && name !== folder.title_id}
+                      <span class="font-mono text-muted-soft">{folder.title_id}</span>
+                    {/if}
+                  </div>
+                  <div class="font-mono text-muted">{versions || 'Unknown version'}</div>
+                </div>
+                <button onclick={() => OpenFolder(folder.path)} class="btn btn-secondary shrink-0" aria-label={`Open ${name} folder`}>Open</button>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+    {/snippet}
+
     <div class="workbench-panel-head">
       <div>
         <h2>Library</h2>
@@ -1019,147 +1035,9 @@
         {:else if modeLibraryTitles.length === 0}
           <EmptyState message="No stored updates." />
         {:else}
-          <div class="divide-y divide-border text-xs" role="tree" aria-label="Stored updates">
-            {#if firmwareLibraryRegions.length > 0}
-              {@const firmwareFiles = filesForTitles(firmwareLibraryRegions)}
-              {@const firmwareKey = `branch:${mode}:firmware`}
-              <section
-                role="treeitem" aria-selected="false"
-                aria-expanded={titleExpanded(firmwareKey)}
-              >
-                <div class="tree-row bg-surface px-3">
-                  <button
-                    onclick={() => toggleTitleExpanded(firmwareKey)}
-                    class="btn btn-quiet h-6 min-h-6 w-6 p-0"
-                    aria-label={`${titleExpanded(firmwareKey) ? 'Collapse' : 'Expand'} firmware`}
-                  >
-                    <span aria-hidden="true">{titleExpanded(firmwareKey) ? '▾' : '▸'}</span>
-                  </button>
-
-                  <div class="min-w-0">
-                    <div class="font-mono font-semibold text-fg">firmware</div>
-                    <div class="truncate font-mono text-muted-soft" title={firmwareLibraryRoot}>{firmwareLibraryRoot}</div>
-                  </div>
-                  <span class="text-muted">{firmwareLibraryRegions.length} regions · {formatSize(totalFileSize(firmwareFiles))}</span>
-                  <button onclick={() => OpenFolder(firmwareLibraryRoot)} class="btn btn-secondary">Open</button>
-                </div>
-
-                {#if titleExpanded(firmwareKey)}
-                  <div class="divide-y divide-border" role="group">
-                    {#each firmwareLibraryRegions as firmwareRegion (`${firmwareRegion.mode}-firmware-${firmwareRegion.region}`)}
-                      <section
-                        role="treeitem" aria-selected="false"
-                        aria-expanded={titleExpanded(firmwareRegion.path)}
-                      >
-                        <div class="tree-row bg-surface pl-7 pr-3">
-                          <button
-                            onclick={() => toggleTitleExpanded(firmwareRegion.path)}
-                            class="btn btn-quiet h-6 min-h-6 w-6 p-0"
-                            aria-label={`${titleExpanded(firmwareRegion.path) ? 'Collapse' : 'Expand'} ${firmwareRegion.region}`}
-                          >
-                            <span aria-hidden="true">{titleExpanded(firmwareRegion.path) ? '▾' : '▸'}</span>
-                          </button>
-
-                          <div class="min-w-0">
-                            <div class="font-semibold text-fg-strong">{firmwareRegion.region || 'unknown'}</div>
-                            <div class="truncate font-mono text-muted-soft" title={firmwareRegion.path}>{firmwareRegion.path}</div>
-                          </div>
-                          <span class="text-muted">{firmwareRegion.file_count} files · {formatSize(firmwareRegion.total_size)}</span>
-                          <button onclick={() => OpenFolder(firmwareRegion.path)} class="btn btn-secondary">Open</button>
-                        </div>
-
-                        {#if titleExpanded(firmwareRegion.path)}
-                          <div class="divide-y divide-border bg-inset" role="group">
-                            {#each firmwareRegion.files ?? [] as file (file.path)}
-                              <div class="tree-file-row pl-12 pr-3" role="treeitem" aria-selected="false">
-                                <span class="text-center text-muted-faint" aria-hidden="true">└</span>
-
-                                <div class="min-w-0">
-                                  <div class="truncate text-fg" title={file.name}>{file.name}</div>
-                                  <div class="truncate font-mono text-muted-soft" title={file.path}>{file.path}</div>
-                                </div>
-                                <div class="text-right text-muted">{labelForFile(file)}</div>
-                              </div>
-                            {/each}
-                          </div>
-                        {/if}
-                      </section>
-                    {/each}
-                  </div>
-                {/if}
-              </section>
-            {/if}
-
-            {#if gameLibraryTitles.length > 0}
-              {@const titleFiles = filesForTitles(gameLibraryTitles)}
-              {@const titleKey = `branch:${mode}:title`}
-              <section
-                role="treeitem" aria-selected="false"
-                aria-expanded={titleExpanded(titleKey)}
-              >
-                <div class="tree-row bg-surface px-3">
-                  <button
-                    onclick={() => toggleTitleExpanded(titleKey)}
-                    class="btn btn-quiet h-6 min-h-6 w-6 p-0"
-                    aria-label={`${titleExpanded(titleKey) ? 'Collapse' : 'Expand'} title`}
-                  >
-                    <span aria-hidden="true">{titleExpanded(titleKey) ? '▾' : '▸'}</span>
-                  </button>
-
-                  <div class="min-w-0">
-                    <div class="font-mono font-semibold text-fg">title</div>
-                    <div class="truncate font-mono text-muted-soft" title={titleLibraryRoot}>{titleLibraryRoot}</div>
-                  </div>
-                  <span class="text-muted">{gameLibraryTitles.length} folders · {formatSize(totalFileSize(titleFiles))}</span>
-                  <button onclick={() => OpenFolder(titleLibraryRoot)} class="btn btn-secondary">Open</button>
-                </div>
-
-                {#if titleExpanded(titleKey)}
-                  <div class="divide-y divide-border" role="group">
-                    {#each gameLibraryTitles as title (`${title.mode}-${title.title_id}`)}
-                      <section
-                        role="treeitem" aria-selected="false"
-                        aria-expanded={titleExpanded(title.path)}
-                      >
-                        <div class="tree-row bg-surface pl-7 pr-3">
-                          <button
-                            onclick={() => toggleTitleExpanded(title.path)}
-                            class="btn btn-quiet h-6 min-h-6 w-6 p-0"
-                            aria-label={`${titleExpanded(title.path) ? 'Collapse' : 'Expand'} ${title.title_id}`}
-                          >
-                            <span aria-hidden="true">{titleExpanded(title.path) ? '▾' : '▸'}</span>
-                          </button>
-
-                          <div class="min-w-0">
-                            <div class="font-semibold text-fg-strong">{title.name || title.title_id}</div>
-                            <div class="font-mono text-xs text-muted-soft">{title.title_id}</div>
-                            <div class="truncate font-mono text-muted-soft" title={title.path}>{title.path}</div>
-                          </div>
-                          <span class="text-muted">{title.file_count} files · {formatSize(title.total_size)}</span>
-                          <button onclick={() => OpenFolder(title.path)} class="btn btn-secondary">Open</button>
-                        </div>
-
-                        {#if titleExpanded(title.path)}
-                          <div class="divide-y divide-border bg-inset" role="group">
-                            {#each title.files ?? [] as file (file.path)}
-                              <div class="tree-file-row pl-12 pr-3" role="treeitem" aria-selected="false">
-                                <span class="text-center text-muted-faint" aria-hidden="true">└</span>
-
-                                <div class="min-w-0">
-                                  <div class="truncate text-fg" title={file.name}>{file.name}</div>
-                                  <div class="truncate font-mono text-muted-soft" title={file.path}>{file.path}</div>
-                                </div>
-                                <div class="text-right text-muted">{labelForFile(file)}</div>
-                              </div>
-                            {/each}
-                          </div>
-                        {/if}
-                      </section>
-                    {/each}
-                  </div>
-                {/if}
-              </section>
-            {/if}
+          <div class="divide-y divide-border text-xs">
+            {@render archiveGroup('Firmware', firmwareLibraryRoot, firmwareLibraryRegions, true)}
+            {@render archiveGroup('Title updates', titleLibraryRoot, gameLibraryTitles, false)}
           </div>
         {/if}
     </div>
@@ -1265,26 +1143,6 @@
 
   tbody tr:hover {
     background: var(--c-surface-2);
-  }
-
-  .tree-row {
-    display: grid;
-    min-height: 2.25rem;
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 0.5rem;
-    padding-top: 0.375rem;
-    padding-bottom: 0.375rem;
-  }
-
-  .tree-file-row {
-    display: grid;
-    min-height: 2.25rem;
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.5rem;
-    padding-top: 0.375rem;
-    padding-bottom: 0.375rem;
   }
 
   @media (max-width: 900px) {
