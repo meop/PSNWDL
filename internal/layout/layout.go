@@ -35,7 +35,7 @@ func TitleID(name string) string {
 
 func CleanName(name string) string {
 	name = strings.Map(func(r rune) rune {
-		if r < 0x20 {
+		if r < 0x20 || strings.ContainsRune("™®℠", r) {
 			return -1
 		}
 		if strings.ContainsRune(`\/:*?"<>|`, r) {

@@ -89,7 +89,12 @@ func ScanStorage(storage config.Storage) ([]Title, error) {
 			if tid == "" {
 				continue
 			}
-			title, err := scanTitle(mode, filepath.Join(titleDir, entry.Name()), tid)
+			folder := filepath.Join(titleDir, entry.Name())
+			title, err := scanTitle(mode, folder, tid)
+			var pathErr *os.PathError
+			if errors.Is(err, fs.ErrPermission) && errors.As(err, &pathErr) && pathErr.Path == folder {
+				continue
+			}
 			if err != nil {
 				return nil, err
 			}

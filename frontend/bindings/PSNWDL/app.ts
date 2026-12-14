@@ -68,8 +68,7 @@ export function GetConfig(): $CancellablePromise<config$0.Config> {
 }
 
 /**
- * InstallLibraryPKGsPS3 installs only Library PKGs newer than the
- * version currently present in RPCS3.
+ * InstallLibraryPKGsPS3 installs newer Library packages for registered games.
  */
 export function InstallLibraryPKGsPS3(): $CancellablePromise<number> {
     return $Call.ByID(2930352174);
@@ -115,16 +114,6 @@ export function ListRPCS3Library(): $CancellablePromise<rpcs3$0.Entry[]> {
 }
 
 /**
- * LocalTitlesPS3 reads the parts of each Emulator row that come from local
- * files only: its name and whether its install folder exists.
- */
-export function LocalTitlesPS3(entries: rpcs3$0.Entry[]): $CancellablePromise<library$0.LocalTitle[]> {
-    return $Call.ByID(1836018475, entries).then(($result: any) => {
-        return $$createType12($result);
-    });
-}
-
-/**
  * OpenFolder opens path, which may start with ~, in the system's file manager.
  */
 export function OpenFolder(path: string): $CancellablePromise<void> {
@@ -137,12 +126,11 @@ export function PauseJob(id: string): $CancellablePromise<void> {
 
 /**
  * PendingLibraryPKGsPS3 returns, per title ID, the number of Library PKGs
- * newer than the title's installed RPCS3 version. Titles with none are left
- * out.
+ * newer than the playable versions of the registered RPCS3 games.
  */
 export function PendingLibraryPKGsPS3(): $CancellablePromise<{ [_ in string]?: number }> {
     return $Call.ByID(1032921658).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType11($result);
     });
 }
 
@@ -159,7 +147,16 @@ export function PickGamesYML(defaultDirectory: string): $CancellablePromise<stri
  */
 export function ReconcileTitlePS3(entry: rpcs3$0.Entry): $CancellablePromise<library$0.Row> {
     return $Call.ByID(566170611, entry).then(($result: any) => {
-        return $$createType14($result);
+        return $$createType12($result);
+    });
+}
+
+/**
+ * RefreshEmulatorRowsPS3 updates cached rows from local files.
+ */
+export function RefreshEmulatorRowsPS3(rows: library$0.Row[]): $CancellablePromise<library$0.Row[]> {
+    return $Call.ByID(159158136, rows).then(($result: any) => {
+        return $$createType13($result);
     });
 }
 
@@ -180,19 +177,19 @@ export function SaveConfig(next: config$0.Config | null): $CancellablePromise<vo
 
 export function SearchPS3(tid: string, includeDRMFree: boolean): $CancellablePromise<psn$0.Title | null> {
     return $Call.ByID(156335737, tid, includeDRMFree).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType15($result);
     });
 }
 
 export function SearchPS4(tid: string): $CancellablePromise<psn$0.Title | null> {
     return $Call.ByID(173113356, tid).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType15($result);
     });
 }
 
 export function SearchVita(tid: string): $CancellablePromise<psn$0.Title | null> {
     return $Call.ByID(1407672275, tid).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType15($result);
     });
 }
 
@@ -201,17 +198,16 @@ export function SearchVita(tid: string): $CancellablePromise<psn$0.Title | null>
  */
 export function SyncAllPS3(entries: rpcs3$0.Entry[]): $CancellablePromise<string[]> {
     return $Call.ByID(2563320289, entries).then(($result: any) => {
-        return $$createType17($result);
+        return $$createType16($result);
     });
 }
 
 /**
- * SyncTitlePS3 makes one already-loaded RPCS3 title exactly match the PKGs
- * advertised by the server without reloading games.yml.
+ * SyncTitlePS3 queues updates still needed by one RPCS3 title.
  */
-export function SyncTitlePS3(tid: string): $CancellablePromise<string[]> {
-    return $Call.ByID(2047523786, tid).then(($result: any) => {
-        return $$createType17($result);
+export function SyncTitlePS3(entry: rpcs3$0.Entry): $CancellablePromise<string[]> {
+    return $Call.ByID(2047523786, entry).then(($result: any) => {
+        return $$createType16($result);
     });
 }
 
@@ -231,10 +227,9 @@ const $$createType7 = jobs$0.Job.createFrom;
 const $$createType8 = $Create.Array($$createType7);
 const $$createType9 = rpcs3$0.Entry.createFrom;
 const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = library$0.LocalTitle.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = $Create.Map($Create.Any, $Create.Any);
-const $$createType14 = library$0.Row.createFrom;
-const $$createType15 = psn$0.Title.createFrom;
-const $$createType16 = $Create.Nullable($$createType15);
-const $$createType17 = $Create.Array($Create.Any);
+const $$createType11 = $Create.Map($Create.Any, $Create.Any);
+const $$createType12 = library$0.Row.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = psn$0.Title.createFrom;
+const $$createType15 = $Create.Nullable($$createType14);
+const $$createType16 = $Create.Array($Create.Any);

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -531,6 +532,57 @@ func TestReconcileTitlePS3(t *testing.T) {
 	}
 }
 
+func TestEmulatorSkipsAlreadyInstalledUpdates(t *testing.T) {
+	srv := newPKGServer(t)
+	const tid = "BCUS98114"
+	fake := &fakePSN{titles: map[string]*psn.Title{
+		tid: {ID: tid, Updates: []psn.Update{
+			srv.update("01.01", "a.pkg", payloadFor("01.01")),
+			srv.update("01.02", "b.pkg", payloadFor("01.02")),
+		}},
+	}}
+	app, _ := startTestAppWith(t, "", fake)
+	gamesYML, hdd0Game := makeRPCS3Paths(t)
+	next := app.GetConfig()
+	next.RPCS3.GamesYML, next.RPCS3.HDD0Game = gamesYML, hdd0Game
+	if err := app.SaveConfig(&next); err != nil {
+		t.Fatal(err)
+	}
+	game := t.TempDir()
+	entriesJSON, err := json.Marshal(map[string]string{tid: game})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, gamesYML, entriesJSON)
+	writeFile(t, filepath.Join(game, "PS3_GAME", "PARAM.SFO"), pkgtest.SFO(tid, "01.01", "Game™"))
+	writeFile(t, filepath.Join(hdd0Game, tid, "PARAM.SFO"), pkgtest.SFO(tid, "01.02", "Game™"))
+	pkgtest.WriteTitlePKG(t, titleFile(app, tid, "01.01"), tid, "01.01", "Game™")
+	pkgtest.WriteTitlePKG(t, titleFile(app, "BLES00001", "01.05"), "BLES00001", "01.05", "Unlisted")
+	entry := rpcs3.Entry{TitleID: tid, InstallDir: game}
+	row := app.ReconcileTitlePS3(entry)
+	if row.Status != library.StatusUpToDate || row.UpdateCount != 0 || row.Name != "Game™" {
+		t.Fatalf("already-current row = %+v", row)
+	}
+	if ids, err := app.SyncTitlePS3(entry); err != nil || len(ids) != 0 {
+		t.Fatalf("already-current title queued %v, %v", ids, err)
+	}
+	if n, err := pendingTotal(app); err != nil || n != 0 {
+		t.Fatalf("already-current and unlisted packages pending = %d, %v", n, err)
+	}
+	if err := os.Remove(filepath.Join(hdd0Game, tid, "PARAM.SFO")); err != nil {
+		t.Fatal(err)
+	}
+	row = app.RefreshEmulatorRowsPS3([]library.Row{row})[0]
+	if row.Status != library.StatusNoneDownloaded || row.UpdateCount != 1 {
+		t.Fatalf("row after installed patch removed = %+v", row)
+	}
+	ids, err := app.SyncTitlePS3(entry)
+	if err != nil || len(ids) != 1 {
+		t.Fatalf("expected only newer update to queue: %v, %v", ids, err)
+	}
+	waitForJob(t, app, ids[0], jobs.StateDone)
+}
+
 func TestSyncTitlePS3PreservesExistingPackages(t *testing.T) {
 	srv := newPKGServer(t)
 	fake := &fakePSN{titles: map[string]*psn.Title{}}
@@ -544,14 +596,14 @@ func TestSyncTitlePS3PreservesExistingPackages(t *testing.T) {
 	stale := titleFile(app, "BCUS98114", "00.99")
 	writeFile(t, stale, []byte("old"))
 
-	if _, err := app.SyncTitlePS3("not-a-title"); err == nil {
+	if _, err := app.SyncTitlePS3(rpcs3.Entry{TitleID: "not-a-title"}); err == nil {
 		t.Fatal("SyncTitlePS3 accepted an invalid title id")
 	}
-	if _, err := app.SyncTitlePS3("BLUS30001"); err == nil {
+	if _, err := app.SyncTitlePS3(rpcs3.Entry{TitleID: "BLUS30001"}); err == nil {
 		t.Fatal("SyncTitlePS3 of an unreachable title returned no error")
 	}
 
-	ids, err := app.SyncTitlePS3("BCUS98114")
+	ids, err := app.SyncTitlePS3(rpcs3.Entry{TitleID: "BCUS98114"})
 	if err != nil {
 		t.Fatalf("SyncTitlePS3: %v", err)
 	}
@@ -574,7 +626,7 @@ func TestSyncTitlePS3PreservesExistingPackages(t *testing.T) {
 	}
 
 	// A second sync has nothing to do.
-	if ids, err := app.SyncTitlePS3("BCUS98114"); err != nil || len(ids) != 0 {
+	if ids, err := app.SyncTitlePS3(rpcs3.Entry{TitleID: "BCUS98114"}); err != nil || len(ids) != 0 {
 		t.Fatalf("second SyncTitlePS3 = %v, %v", ids, err)
 	}
 }
@@ -639,7 +691,7 @@ func TestFolderCommandIsCrossPlatform(t *testing.T) {
 }
 
 func TestLibraryInstallPS3InstallsOnlyNewerPKGs(t *testing.T) {
-	_, hdd0Game := makeRPCS3Paths(t)
+	gamesYML, hdd0Game := makeRPCS3Paths(t)
 	app, _ := startTestAppWith(t, "", &fakePSN{})
 
 	if _, err := pendingTotal(app); err == nil {
@@ -648,8 +700,19 @@ func TestLibraryInstallPS3InstallsOnlyNewerPKGs(t *testing.T) {
 	if _, err := app.InstallLibraryPKGsPS3(); err == nil {
 		t.Fatal("InstallLibraryPKGsPS3 without dev_hdd0/game returned no error")
 	}
+	gameDir := t.TempDir()
+	games := make(map[string]string)
+	for _, tid := range []string{"BCUS98114", "BLES00001"} {
+		games[tid] = gameDir
+	}
+	data, err := json.Marshal(games)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, gamesYML, data)
 	next := app.GetConfig()
 	next.RPCS3.HDD0Game = hdd0Game
+	next.RPCS3.GamesYML = gamesYML
 	if err := app.SaveConfig(&next); err != nil {
 		t.Fatal(err)
 	}
@@ -691,10 +754,21 @@ func TestLibraryInstallPS3InstallsOnlyNewerPKGs(t *testing.T) {
 }
 
 func TestLibraryInstallPS3SurfacesBadPKGs(t *testing.T) {
-	_, hdd0Game := makeRPCS3Paths(t)
+	gamesYML, hdd0Game := makeRPCS3Paths(t)
 	app, _ := startTestAppWith(t, "", &fakePSN{})
+	gameDir := t.TempDir()
+	games := make(map[string]string)
+	for _, tid := range []string{"BCUS98114", "BLES00001", "BLES00002"} {
+		games[tid] = gameDir
+	}
+	data, err := json.Marshal(games)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, gamesYML, data)
 	next := app.GetConfig()
 	next.RPCS3.HDD0Game = hdd0Game
+	next.RPCS3.GamesYML = gamesYML
 	if err := app.SaveConfig(&next); err != nil {
 		t.Fatal(err)
 	}
@@ -834,10 +908,21 @@ func pendingTotal(app *App) (int, error) {
 }
 
 func TestInstallTitlePKGsPS3InstallsOnlyThatTitle(t *testing.T) {
-	_, hdd0Game := makeRPCS3Paths(t)
+	gamesYML, hdd0Game := makeRPCS3Paths(t)
 	app, _ := startTestAppWith(t, "", &fakePSN{})
+	gameDir := t.TempDir()
+	games := make(map[string]string)
+	for _, tid := range []string{"BCUS98114", "BLES00001"} {
+		games[tid] = gameDir
+	}
+	data, err := json.Marshal(games)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, gamesYML, data)
 	next := app.GetConfig()
 	next.RPCS3.HDD0Game = hdd0Game
+	next.RPCS3.GamesYML = gamesYML
 	if err := app.SaveConfig(&next); err != nil {
 		t.Fatal(err)
 	}
@@ -868,7 +953,7 @@ func TestInstallTitlePKGsPS3InstallsOnlyThatTitle(t *testing.T) {
 	}
 }
 
-func TestLocalTitlesPS3ReadsOnlyLocalFiles(t *testing.T) {
+func TestRefreshEmulatorRowsPS3ReadsOnlyLocalFiles(t *testing.T) {
 	_, hdd0Game := makeRPCS3Paths(t)
 	app, _ := startTestAppWith(t, "", &fakePSN{})
 	next := app.GetConfig()
@@ -879,9 +964,9 @@ func TestLocalTitlesPS3ReadsOnlyLocalFiles(t *testing.T) {
 	installDir := t.TempDir()
 	writeFile(t, filepath.Join(hdd0Game, "BCUS98114", "PARAM.SFO"), pkgtest.SFO("BCUS98114", "01.01", "Game"))
 
-	titles := app.LocalTitlesPS3([]rpcs3.Entry{
-		{TitleID: "BCUS98114", InstallDir: installDir},
-		{TitleID: "BLES00001", InstallDir: filepath.Join(installDir, "gone")},
+	titles := app.RefreshEmulatorRowsPS3([]library.Row{
+		{TitleID: "BCUS98114", InstallDir: installDir, Status: library.StatusChecking},
+		{TitleID: "BLES00001", InstallDir: filepath.Join(installDir, "gone"), Status: library.StatusChecking},
 	})
 	if len(titles) != 2 {
 		t.Fatalf("LocalTitlesPS3 = %+v", titles)

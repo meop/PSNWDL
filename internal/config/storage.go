@@ -87,6 +87,8 @@ func (s Storage) Validate() error {
 			for _, sfo := range []string{"PARAM.SFO", filepath.Join("PS3_GAME", "PARAM.SFO")} {
 				if _, err := os.Stat(filepath.Join(candidate, sfo)); err == nil {
 					return fmt.Errorf("storage root contains game data: %s", candidate)
+				} else if candidate != path && os.IsPermission(err) {
+					break
 				} else if !os.IsNotExist(err) {
 					return err
 				}

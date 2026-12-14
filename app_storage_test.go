@@ -4,6 +4,7 @@ import (
 	"PSNWDL/internal/config"
 	"PSNWDL/internal/jobs"
 	"PSNWDL/internal/psn"
+	"PSNWDL/internal/rpcs3"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -29,7 +30,7 @@ func TestConfiguredRootsUsedForDownloadsScanAndReconcile(t *testing.T) {
 	if err := os.MkdirAll(humanDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ids, err := app.SyncTitlePS3("BCUS98114")
+	ids, err := app.SyncTitlePS3(rpcs3.Entry{TitleID: "BCUS98114"})
 	if err != nil || len(ids) != 2 {
 		t.Fatalf("%v, %v", ids, err)
 	}
@@ -43,7 +44,7 @@ func TestConfiguredRootsUsedForDownloadsScanAndReconcile(t *testing.T) {
 	if err != nil || len(titles) != 1 || len(titles[0].Files) != 2 {
 		t.Fatalf("%+v, %v", titles, err)
 	}
-	ids, err = app.SyncTitlePS3("BCUS98114")
+	ids, err = app.SyncTitlePS3(rpcs3.Entry{TitleID: "BCUS98114"})
 	if err != nil || len(ids) != 0 {
 		t.Fatalf("repeated sync: %v, %v", ids, err)
 	}

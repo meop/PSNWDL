@@ -72,11 +72,12 @@ versions must pass its review process before becoming available on the normal fe
   Queue flyout shows active jobs and cancellation; packages are verified with final size/SHA-1 checks and automatic
   retries.
 - **Library** — shows stored title updates and firmware grouped by region, with shortcuts to open their folders.
-- **RPCS3 downloads (PS3 only)** — compares every server package for each RPCS3 title with the download library and
-  reports none/some/all downloaded. Download (per title) and Download all fetch the missing packages and preserve files
-  already stored in the Library.
-- **RPCS3 install (PS3)** — Install (per title) and Install all install the Library PKGs newer than RPCS3's installed
-  version, in version order.
+- **RPCS3 downloads (PS3 only)** — shows whether each game is up to date and compares newer updates with the Library.
+  Download and Download all fetch the packages still needed by RPCS3. **Show missing games** reveals entries whose game
+  folders are unavailable and displays their count.
+- **RPCS3 install (PS3)** — Install and Install all install Library packages for the listed games in version order. The
+  app compares package versions with both the game's version and the version installed in RPCS3. Game titles use the
+  original display text. Generated archive folders omit trademark and service-mark symbols.
 - **Live refresh** — PSNWDL watches its settings file and the three paths it names (the Library, `games.yml` and
   `dev_hdd0/game`). An edit to the settings file applies like a change in Settings, and changes made by RPCS3, a file
   manager or another tool show up in the panes without a refresh. The Emulator pane's Check button asks the server again

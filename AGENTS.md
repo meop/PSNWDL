@@ -100,19 +100,21 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     `@firmware`. Settings has separate title_updates_dir and firmware_dir overrides for ps3/ps4/ps5/ps_vita under
     storage.platforms. Title packages use `Title [ID]/[TU-version]/original.pkg`; firmware uses
     `region/[FW-version]/original.PUP`. Reuse an unambiguous existing title folder by bracketed ID, including game-libs'
-    dump-derived name. Archive naming is fixed; templates belong only to game-libs' imported source games. Preserve
-    publisher leaf names. Read both TITLE/title metadata for human labels; missing names use one [ID] token. Every
-    download, scan, watch, reconcile and install must use effective roots. No auto-migration or automatic installation.
-    Reject overlapping roots, linked/reparse paths and base-game data in outputs. Test the shared JSON layout vectors
-    and preserve all same-version packages identified by filename/URL.
+    dump-derived name. Archive naming is fixed; templates belong only to game-libs' imported source games. Strip
+    trademark symbols from generated folders. Preserve publisher leaf names and the original RPCS3 display title. Read
+    both TITLE/title metadata for human labels; missing names use one [ID] token. Every download, scan, watch, reconcile
+    and install must use effective roots. No auto-migration or automatic installation. Reject overlapping roots,
+    linked/reparse paths and base-game data in outputs. Test the shared JSON layout vectors and preserve all
+    same-version packages identified by filename/URL.
 
 12. **Download results keep Library matches visible but disabled.** Matching is local and reactive against the
     downloaded-library store: completion makes the matching row non-interactive and deletion enables it again when that
     firmware/title result is currently loaded. Do not turn Library changes into fresh PSN searches.
 
-13. **Emulator downloads fill gaps.** Download queues every missing advertised package. Completed archives and titles
-    absent from RPCS3 stay in place. Install reads Library packages newer than the installed version and serializes
-    extraction for each install action. The Library only removes temporary files it creates during downloads.
+13. **Emulator updates use the playable version.** Compare Sony updates and stored packages with the newer of the
+    registered game's version and its patch in RPCS3. Download queues missing newer packages. Install scans the
+    registered games' archives and serializes extraction. The Emulator pane refreshes local status from cached Sony
+    metadata. Completed archives stay in place.
 
 14. **`VERSION` is the only hand-edited application version.** The frontend reads it directly. Run `pwsh
     ./scripts/Sync-Version.ps1` to update Wails' committed platform metadata. Prerelease suffixes stay in the app, Linux

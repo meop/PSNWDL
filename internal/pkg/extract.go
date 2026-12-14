@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"PSNWDL/internal/config"
 )
 
 // itemRecordSize is the size of each item table entry.
@@ -367,6 +369,9 @@ func DiscoverPKGs(root string) ([]DiscoveredPKG, error) {
 
 	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
+			return err
+		}
+		if err := config.RejectLinks(path); err != nil {
 			return err
 		}
 		if info.IsDir() {

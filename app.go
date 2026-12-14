@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"maps"
@@ -20,6 +21,7 @@ import (
 	"PSNWDL/internal/config"
 	"PSNWDL/internal/downloads"
 	"PSNWDL/internal/jobs"
+	"PSNWDL/internal/layout"
 	"PSNWDL/internal/library"
 	"PSNWDL/internal/pkg"
 	"PSNWDL/internal/psn"
@@ -494,15 +496,14 @@ func gamesYMLPathFor(cfg *config.Config) string {
 	return rpcs3.FindGamesYML()
 }
 
-// LocalTitlesPS3 reads the parts of each Emulator row that come from local
-// files only: its name and whether its install folder exists.
-func (a *App) LocalTitlesPS3(entries []rpcs3.Entry) []library.LocalTitle {
+// RefreshEmulatorRowsPS3 updates cached rows from local files.
+func (a *App) RefreshEmulatorRowsPS3(rows []library.Row) []library.Row {
 	cfg, _ := a.runtimeSettings()
-	titles := make([]library.LocalTitle, 0, len(entries))
-	for _, entry := range entries {
-		titles = append(titles, library.LocalTitlePS3(entry, cfg.RPCS3.HDD0Game))
+	for i, row := range rows {
+		entry := rpcs3.Entry{TitleID: row.TitleID, InstallDir: row.InstallDir}
+		rows[i] = library.RefreshTitlePS3(row, entry, cfg.Storage.LibraryDir, cfg.RPCS3.HDD0Game, cfg.Storage)
 	}
-	return titles
+	return rows
 }
 
 // ReconcileTitlePS3 resolves the server state of one already-parsed RPCS3 row.
@@ -515,10 +516,9 @@ func (a *App) ReconcileTitlePS3(entry rpcs3.Entry) library.Row {
 	return row
 }
 
-// SyncTitlePS3 makes one already-loaded RPCS3 title exactly match the PKGs
-// advertised by the server without reloading games.yml.
-func (a *App) SyncTitlePS3(tid string) ([]string, error) {
-	return a.syncRPCS3Title(rpcs3.Entry{TitleID: tid})
+// SyncTitlePS3 queues updates still needed by one RPCS3 title.
+func (a *App) SyncTitlePS3(entry rpcs3.Entry) ([]string, error) {
+	return a.syncRPCS3Title(entry)
 }
 
 // SyncAllPS3 queues missing packages for the loaded titles.
@@ -544,7 +544,17 @@ func (a *App) syncRPCS3Title(entry rpcs3.Entry) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	plan, err := library.PlanTitleSync(cfg.Storage.LibraryDir, "ps3", entry.TitleID, title.Updates, cfg.Storage)
+	if len(title.Updates) == 0 {
+		return []string{}, nil
+	}
+	updates, err := library.NeededUpdatesPS3(entry, cfg.RPCS3.HDD0Game, title.Updates)
+	if err != nil {
+		return nil, err
+	}
+	if len(updates) == 0 {
+		return []string{}, nil
+	}
+	plan, err := library.PlanTitleSync(cfg.Storage.LibraryDir, "ps3", entry.TitleID, updates, cfg.Storage)
 	if err != nil {
 		return nil, err
 	}
@@ -605,8 +615,7 @@ func folderCommand(goos, path string) (*exec.Cmd, error) {
 }
 
 // PendingLibraryPKGsPS3 returns, per title ID, the number of Library PKGs
-// newer than the title's installed RPCS3 version. Titles with none are left
-// out.
+// newer than the playable versions of the registered RPCS3 games.
 func (a *App) PendingLibraryPKGsPS3() (map[string]int, error) {
 	pkgs, err := a.pendingLibraryPKGsPS3()
 	if err != nil {
@@ -619,8 +628,7 @@ func (a *App) PendingLibraryPKGsPS3() (map[string]int, error) {
 	return counts, nil
 }
 
-// InstallLibraryPKGsPS3 installs only Library PKGs newer than the
-// version currently present in RPCS3.
+// InstallLibraryPKGsPS3 installs newer Library packages for registered games.
 func (a *App) InstallLibraryPKGsPS3() (int, error) {
 	return a.installPendingPKGs("")
 }
@@ -639,18 +647,9 @@ func (a *App) installPendingPKGs(titleID string) (int, error) {
 	cfg, _ := a.runtimeSettings()
 	a.installMu.Lock()
 	defer a.installMu.Unlock()
-	pkgs, err := a.pendingLibraryPKGsWithConfig(cfg)
+	pkgs, err := a.pendingLibraryPKGsWithConfig(cfg, titleID)
 	if err != nil {
 		return 0, err
-	}
-	if titleID != "" {
-		mine := pkgs[:0]
-		for _, pkgInfo := range pkgs {
-			if pkgInfo.TitleID == titleID {
-				mine = append(mine, pkgInfo)
-			}
-		}
-		pkgs = mine
 	}
 	if len(pkgs) == 0 {
 		return 0, nil
@@ -686,48 +685,64 @@ func (a *App) installPendingPKGs(titleID string) (int, error) {
 
 func (a *App) pendingLibraryPKGsPS3() ([]pkg.DiscoveredPKG, error) {
 	cfg, _ := a.runtimeSettings()
-	return a.pendingLibraryPKGsWithConfig(cfg)
+	return a.pendingLibraryPKGsWithConfig(cfg, "")
 }
 
-func (a *App) pendingLibraryPKGsWithConfig(cfg *config.Config) ([]pkg.DiscoveredPKG, error) {
+func (a *App) pendingLibraryPKGsWithConfig(cfg *config.Config, titleID string) ([]pkg.DiscoveredPKG, error) {
 	hdd0Game := strings.TrimSpace(cfg.RPCS3.HDD0Game)
 	if hdd0Game == "" {
 		return nil, fmt.Errorf("Game packages folder is not configured")
 	}
-	titleRoot := cfg.Storage.TitleRoot("ps3")
-	if _, err := os.Stat(titleRoot); err != nil {
-		if os.IsNotExist(err) {
-			return []pkg.DiscoveredPKG{}, nil
-		}
+	var pending []pkg.DiscoveredPKG
+	path := gamesYMLPathFor(cfg)
+	if path == "" {
+		return pending, nil
+	}
+	entries, err := rpcs3.ParseGamesYML(path)
+	if err != nil {
 		return nil, err
 	}
-	pkgs, err := pkg.DiscoverPKGs(titleRoot)
-	if err != nil && len(pkgs) == 0 {
-		return nil, fmt.Errorf("read stored packages: %w", err)
-	}
-	if err != nil {
-		a.activity.Warnf("pkg", "Stored package could not be read: %v", err)
-	}
-	installedVersions := make(map[string]string)
-	seenVersions := make(map[string]struct{})
-	pending := make([]pkg.DiscoveredPKG, 0, len(pkgs))
-	for _, pkgInfo := range pkgs {
-		installedVersion, found := installedVersions[pkgInfo.TitleID]
-		if !found {
-			installedVersion, err = library.InstalledVersion(hdd0Game, pkgInfo.TitleID)
-			if err != nil {
-				return nil, fmt.Errorf("read installed version for %s: %w", pkgInfo.TitleID, err)
-			}
-			installedVersions[pkgInfo.TitleID] = installedVersion
+	titleRoot := cfg.Storage.TitleRoot("ps3")
+	var scanErrors []error
+	foundPackage := false
+	for _, entry := range entries {
+		if titleID != "" && entry.TitleID != titleID {
+			continue
 		}
-		if library.PackageNeedsInstall(pkgInfo.AppVer, installedVersion) {
-			key := pkgInfo.TitleID + "\x00" + pkgInfo.AppVer
-			if _, exists := seenVersions[key]; exists {
+		if psn.ValidateTitleID(entry.TitleID) != nil || library.LocalTitlePS3(entry, hdd0Game).Missing {
+			continue
+		}
+		current, err := library.CurrentVersionPS3(entry, hdd0Game)
+		if err != nil {
+			scanErrors = append(scanErrors, fmt.Errorf("read installed version for %s: %w", entry.TitleID, err))
+			continue
+		}
+		folder, err := layout.TitleDir(titleRoot, entry.TitleID, "")
+		if err != nil {
+			scanErrors = append(scanErrors, err)
+			continue
+		}
+		packages, err := pkg.DiscoverPKGs(folder)
+		if err != nil && !os.IsNotExist(err) {
+			scanErrors = append(scanErrors, err)
+		}
+		seen := make(map[string]bool)
+		for _, item := range packages {
+			if item.TitleID != entry.TitleID {
 				continue
 			}
-			seenVersions[key] = struct{}{}
-			pending = append(pending, pkgInfo)
+			foundPackage = true
+			if library.PackageNeedsInstall(item.AppVer, current) && !seen[item.AppVer] {
+				seen[item.AppVer] = true
+				pending = append(pending, item)
+			}
 		}
+	}
+	if err := errors.Join(scanErrors...); err != nil {
+		if !foundPackage {
+			return nil, fmt.Errorf("read stored packages: %w", err)
+		}
+		a.activity.Warnf("pkg", "Stored package could not be read: %v", err)
 	}
 	return pending, nil
 }

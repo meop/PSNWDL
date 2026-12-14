@@ -8,7 +8,7 @@
     InstallTitlePKGsPS3,
     ListDownloadLibrary,
     ListRPCS3Library,
-    LocalTitlesPS3,
+    RefreshEmulatorRowsPS3,
     OpenFolder,
     PendingLibraryPKGsPS3,
     ReconcileTitlePS3,
@@ -75,6 +75,7 @@
   let emulatorRefreshing = $state(false)
   let checkingServer = $state(false)
   let emulatorRefreshGeneration = 0
+  let localRefreshGeneration = 0
   let expandedLibraryTitles = $state<Record<string, boolean>>({})
   let downloadColumnWidths = $state([100, 90, 180, 80, 120])
   let emulatorColumnWidths = $state([220, 150, 210])
@@ -127,12 +128,14 @@
         libraryState.titles = Array.isArray(next) ? next : []
         libraryState.error = null
         libraryState.loading = false
-        refreshCachedEmulatorRows()
+        void refreshCachedEmulatorRows()
         void refreshPendingPKGs()
       }),
       Events.On('downloads:error', ({ data: msg }) => {
         libraryState.error = msg
         libraryState.loading = false
+        void refreshCachedEmulatorRows()
+        void refreshPendingPKGs()
       }),
       Events.On('rpcs3:changed', () => void reloadEmulatorFromDisk()),
     ]
@@ -217,7 +220,7 @@
   let titleLibraryRoot = $derived(gameLibraryTitles.length > 0 ? parentPath(gameLibraryTitles[0].path) : '')
   let missingInstallCount = $derived(emulatorState.rows.filter((row) => row.missing).length)
   let visibleEmulatorRows = $derived(
-    showMissingInstalls ? emulatorState.rows : emulatorState.rows.filter((row) => !row.missing)
+    showMissingInstalls && missingInstallCount > 0 ? emulatorState.rows : emulatorState.rows.filter((row) => !row.missing)
   )
 
   async function ensureEmulatorBooted() {
@@ -381,7 +384,7 @@
       const row = await ReconcileTitlePS3(entry)
       if (generation !== emulatorRefreshGeneration) return
       emulatorState.rows = emulatorState.rows.map((current) =>
-        current.title_id === row.title_id ? applyLibraryStateToRow(row) : current
+        current.title_id === row.title_id ? row : current
       )
     } catch (e) {
       if (generation !== emulatorRefreshGeneration) return
@@ -431,21 +434,15 @@
     const generation = emulatorRefreshGeneration
     try {
       const entries = (await ListRPCS3Library()) ?? []
-      const locals = new Map(((await LocalTitlesPS3(entries)) ?? []).map((local) => [local.title_id, local]))
       if (generation !== emulatorRefreshGeneration) return
       const known = new Map(emulatorState.rows.map((row) => [row.title_id, row]))
       const added = entries.filter((entry) => !known.has(entry.title_id))
       emulatorState.loadError = null
       emulatorState.rows = entries.map((entry) => {
         const current = known.get(entry.title_id) ?? checkingRow(entry)
-        const local = locals.get(entry.title_id)
-        return new library.Row({
-          ...current,
-          install_dir: entry.install_dir,
-          name: local ? local.name : current.name,
-          missing: local ? local.missing : current.missing,
-        })
+        return new library.Row({ ...current, install_dir: entry.install_dir })
       })
+      await refreshCachedEmulatorRows()
       await Promise.all(added.map((entry) => reconcileEmulatorRow(entry, generation)))
     } catch (e) {
       if (generation !== emulatorRefreshGeneration) return
@@ -454,11 +451,11 @@
     }
   }
 
-  async function syncTitle(titleID: string) {
-    if (titleDownloadInProgress(titleID)) return
+  async function syncTitle(row: library.Row) {
+    if (!canSyncRow(row) || titleDownloadInProgress(row.title_id)) return
     emulatorError = null
     try {
-      const jobIDs = (await SyncTitlePS3(titleID)) ?? []
+      const jobIDs = (await SyncTitlePS3(new rpcs3.Entry({ title_id: row.title_id, install_dir: row.install_dir }))) ?? []
       trackEmulatorJobs(jobIDs)
     } catch (e) {
       emulatorError = e instanceof Error ? e.message : String(e)
@@ -470,7 +467,7 @@
     syncingAll = true
     emulatorError = null
     try {
-      const entries = emulatorState.rows.map(
+      const entries = emulatorState.rows.filter(canSyncRow).map(
         (row) => new rpcs3.Entry({ title_id: row.title_id, install_dir: row.install_dir })
       )
       const jobIDs = (await SyncAllPS3(entries)) ?? []
@@ -568,34 +565,21 @@
     }
   }
 
-  function applyLibraryStateToRow(row: library.Row): library.Row {
-    const updates = row.updates ?? []
-    if (row.status === library.Status.StatusUnreachable ||
-      (updates.length === 0 && row.status !== library.Status.StatusNone)) return row
-    const uniqueUpdates = [...new Map(updates.map((update) => [`${update.version}:${updateFilename(update.url) ?? update.url}`, update])).values()]
-    const localFiles =
-      libraryState.titles.find((title) => title.mode === 'ps3' && title.title_id === row.title_id)?.files ?? []
-    const downloadedCount = uniqueUpdates.filter((update) =>
-      localFiles.some((file) => file.version === update.version && file.name === updateFilename(update.url) && (!update.size || file.size === update.size))
-    ).length
-    return new library.Row({
-      ...row,
-      downloaded_count: downloadedCount,
-      update_count: uniqueUpdates.length,
-      status: statusForDownloadCounts(downloadedCount, uniqueUpdates.length),
-    })
-  }
-
-  function refreshCachedEmulatorRows() {
-    if (emulatorState.rows.length === 0) return
-    emulatorState.rows = emulatorState.rows.map(applyLibraryStateToRow)
-  }
-
-  function statusForDownloadCounts(downloadedCount: number, updateCount: number): library.Status {
-    if (updateCount === 0) return library.Status.StatusNone
-    if (downloadedCount === 0) return library.Status.StatusNoneDownloaded
-    if (downloadedCount < updateCount) return library.Status.StatusSomeDownloaded
-    return library.Status.StatusAllDownloaded
+  async function refreshCachedEmulatorRows() {
+    const rows = emulatorState.rows
+    if (rows.length === 0) return
+    const request = ++localRefreshGeneration
+    const generation = emulatorRefreshGeneration
+    try {
+      const next = new Map(((await RefreshEmulatorRowsPS3(rows)) ?? []).map((row) => [row.title_id, row]))
+      if (request !== localRefreshGeneration || generation !== emulatorRefreshGeneration) return
+      const original = new Map(rows.map((row) => [row.title_id, row]))
+      emulatorState.rows = emulatorState.rows.map((row) => original.get(row.title_id) === row ? next.get(row.title_id) ?? row : row)
+    } catch (e) {
+      if (request === localRefreshGeneration && generation === emulatorRefreshGeneration) {
+        emulatorError = e instanceof Error ? e.message : String(e)
+      }
+    }
   }
 
   function isMissingGamesConfig(): boolean {
@@ -633,7 +617,7 @@
   }
 
   function canSyncRow(row: library.Row): boolean {
-    return row.status !== library.Status.StatusChecking &&
+    return !row.missing && row.status !== library.Status.StatusChecking &&
       row.status !== library.Status.StatusUnreachable &&
       row.downloaded_count < row.update_count
   }
@@ -651,6 +635,7 @@
   function downloadActionLabel(row: library.Row): string {
     if (titleDownloadInProgress(row.title_id)) return 'Downloading'
     if (row.status === library.Status.StatusUnreachable) return 'Blocked'
+    if (row.status === library.Status.StatusUpToDate) return 'Up to date'
     if (row.status === library.Status.StatusNone) return 'No updates'
     if (row.status === library.Status.StatusAllDownloaded) return 'Downloaded'
     return 'Download'
@@ -677,8 +662,8 @@
   function installActionLabel(row: library.Row): string {
     if (titleInstalling(row.title_id)) return 'Installing'
     if (pendingPKGs(row.title_id) > 0) return 'Install'
-    if (row.status === library.Status.StatusNone) return 'No updates'
-    return row.downloaded_count > 0 ? 'Installed' : 'Install'
+    if (row.status === library.Status.StatusUpToDate) return 'Up to date'
+    return '—'
   }
 
   function measureColumns(event: Event, table: 'download' | 'emulator'): { widths: number[]; total: number } {
@@ -760,6 +745,7 @@
     some_downloaded: 'bg-warn-bg text-warn-fg',
     none_downloaded: 'bg-error-bg text-error-fg',
     none: 'bg-success-bg text-success-fg',
+    up_to_date: 'bg-success-bg text-success-fg',
     unreachable: 'bg-error-bg text-error-fg',
   }
 
@@ -769,6 +755,7 @@
     some_downloaded: 'Some downloaded',
     none_downloaded: 'None downloaded',
     none: 'No updates',
+    up_to_date: 'Up to date',
     unreachable: 'Check failed',
   }
 </script>
@@ -892,10 +879,12 @@
       </div>
       {#if mode === 'ps3'}
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <label class="flex items-center gap-1 text-xs text-muted">
-            <input type="checkbox" bind:checked={showMissingInstalls} />
-            Show missing games
-          </label>
+          {#if missingInstallCount > 0}
+            <label class="flex items-center gap-1 text-xs text-muted">
+              <input type="checkbox" bind:checked={showMissingInstalls} />
+              Show missing games ({missingInstallCount})
+            </label>
+          {/if}
           <button
             onclick={syncAllNeeded}
             disabled={!canSyncAll()}
@@ -974,15 +963,15 @@
                     <div class="font-mono text-xs text-muted-soft">{row.title_id}</div>
                   </td>
                   <td>
-                    <span class="rounded px-2 py-0.5 text-xs {STATUS_BADGE[row.status] ?? 'bg-surface-2 text-muted'}" title={row.error}>
-                      {STATUS_LABEL[row.status] ?? row.status}
-                      {#if row.update_count > 0} ({row.downloaded_count}/{row.update_count}){/if}
+                    <span class="rounded px-2 py-0.5 text-xs {row.missing ? 'bg-warn-bg text-warn-fg' : STATUS_BADGE[row.status] ?? 'bg-surface-2 text-muted'}" title={row.error}>
+                      {row.missing ? 'Game folder missing' : STATUS_LABEL[row.status] ?? row.status}
+                      {#if !row.missing && row.update_count > 0} ({row.downloaded_count}/{row.update_count}){/if}
                     </span>
                   </td>
                   <td>
                     <div class="flex gap-2">
                       <button
-                        onclick={() => syncTitle(row.title_id)}
+                        onclick={() => syncTitle(row)}
                         disabled={!canSyncRow(row) || titleDownloadInProgress(row.title_id)}
                         class="btn btn-secondary w-24 justify-center"
                       >

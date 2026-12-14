@@ -24,11 +24,11 @@ const (
 	StatusSomeDownloaded Status = "some_downloaded"
 	StatusAllDownloaded  Status = "all_downloaded"
 	StatusNone           Status = "none"
+	StatusUpToDate       Status = "up_to_date"
 	StatusUnreachable    Status = "unreachable"
 )
 
-// Row describes how completely one RPCS3 title's server update set exists in
-// the download library. It has no installation state.
+// Row describes the updates still applicable to a registered RPCS3 title.
 type Row struct {
 	TitleID    string `json:"title_id"`
 	Name       string `json:"name,omitempty"`
@@ -38,7 +38,7 @@ type Row struct {
 	Status          Status       `json:"status"`
 	DownloadedCount int          `json:"downloaded_count"`
 	UpdateCount     int          `json:"update_count"`
-	Updates         []psn.Update `json:"updates,omitempty"`
+	Available       []psn.Update `json:"available,omitempty"`
 	Error           string       `json:"error,omitempty"`
 }
 
@@ -102,18 +102,42 @@ func LocalTitlePS3(entry rpcs3.Entry, hdd0Game string) LocalTitle {
 }
 
 func reconcileOne(ctx context.Context, entry rpcs3.Entry, client PSNLookup, libraryRoot, hdd0Game string, storage ...config.Storage) Row {
-	local := LocalTitlePS3(entry, hdd0Game)
-	row := Row{TitleID: entry.TitleID, InstallDir: entry.InstallDir, Missing: local.Missing, Name: local.Name}
+	row := Row{TitleID: entry.TitleID}
 
 	title, err := client.LookupPS3(ctx, entry.TitleID)
 	if err != nil {
 		row.Status = StatusUnreachable
 		row.Error = err.Error()
-		return row
+		return RefreshTitlePS3(row, entry, libraryRoot, hdd0Game, storage...)
 	}
 
-	row.Updates = title.Updates
-	plan, err := PlanTitleSync(libraryRoot, "ps3", entry.TitleID, title.Updates, storage...)
+	row.Available = title.Updates
+	return RefreshTitlePS3(row, entry, libraryRoot, hdd0Game, storage...)
+}
+
+// RefreshTitlePS3 reconciles cached Sony metadata with the current local files.
+func RefreshTitlePS3(row Row, entry rpcs3.Entry, libraryRoot, hdd0Game string, storage ...config.Storage) Row {
+	local := LocalTitlePS3(entry, hdd0Game)
+	row.InstallDir, row.Missing, row.Name = local.InstallDir, local.Missing, local.Name
+	// A failed Sony lookup has no metadata to refresh.
+	if row.Status == StatusChecking || (row.Status == StatusUnreachable && row.Available == nil) {
+		return row
+	}
+	row.DownloadedCount, row.UpdateCount, row.Error = 0, 0, ""
+	if len(row.Available) == 0 {
+		row.Status = StatusNone
+		return row
+	}
+	updates, err := NeededUpdatesPS3(entry, hdd0Game, row.Available)
+	if err != nil {
+		row.Status, row.Error = StatusUnreachable, err.Error()
+		return row
+	}
+	if len(updates) == 0 {
+		row.Status = StatusUpToDate
+		return row
+	}
+	plan, err := PlanTitleSync(libraryRoot, "ps3", entry.TitleID, updates, storage...)
 	if err != nil {
 		row.Status = StatusUnreachable
 		row.Error = err.Error()
@@ -176,9 +200,22 @@ func statusForCounts(downloaded, total int) Status {
 	}
 }
 
-// PlanTitleSync compares exact expected filenames. A high-version file does
-// not hide a missing lower update, and unexpected files/directories are
-// returned for deletion by the caller.
+// NeededUpdatesPS3 keeps every advertised step newer than the playable version.
+func NeededUpdatesPS3(entry rpcs3.Entry, hdd0Game string, available []psn.Update) ([]psn.Update, error) {
+	version, err := CurrentVersionPS3(entry, hdd0Game)
+	if err != nil {
+		return nil, err
+	}
+	var needed []psn.Update
+	for _, update := range available {
+		if PackageNeedsInstall(update.Version, version) {
+			needed = append(needed, update)
+		}
+	}
+	return needed, nil
+}
+
+// PlanTitleSync compares exact expected filenames and sizes for an update set.
 func PlanTitleSync(libraryRoot, mode, titleID string, updates []psn.Update, overrides ...config.Storage) (SyncPlan, error) {
 	titleRoot := config.StorageFor(libraryRoot, overrides...).TitleRoot(mode)
 	titleDir, err := layout.TitleDir(titleRoot, titleID, "")

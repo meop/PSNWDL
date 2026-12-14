@@ -10,41 +10,7 @@ import { Create as $Create } from "@wailsio/runtime";
 import * as psn$0 from "../psn/models.js";
 
 /**
- * LocalTitle is the part of a Row read from local files only.
- */
-export class LocalTitle {
-    "title_id": string;
-    "name"?: string;
-    "install_dir": string;
-    "missing": boolean;
-
-    /** Creates a new LocalTitle instance. */
-    constructor($$source: Partial<LocalTitle> = {}) {
-        if (!("title_id" in $$source)) {
-            this["title_id"] = "";
-        }
-        if (!("install_dir" in $$source)) {
-            this["install_dir"] = "";
-        }
-        if (!("missing" in $$source)) {
-            this["missing"] = false;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new LocalTitle instance from a string or object.
-     */
-    static createFrom($$source: any = {}): LocalTitle {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new LocalTitle($$parsedSource as Partial<LocalTitle>);
-    }
-}
-
-/**
- * Row describes how completely one RPCS3 title's server update set exists in
- * the download library. It has no installation state.
+ * Row describes the updates still applicable to a registered RPCS3 title.
  */
 export class Row {
     "title_id": string;
@@ -58,7 +24,7 @@ export class Row {
     "status": Status;
     "downloaded_count": number;
     "update_count": number;
-    "updates"?: psn$0.Update[];
+    "available"?: psn$0.Update[];
     "error"?: string;
 
     /** Creates a new Row instance. */
@@ -91,8 +57,8 @@ export class Row {
     static createFrom($$source: any = {}): Row {
         const $$createField7_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("updates" in $$parsedSource) {
-            $$parsedSource["updates"] = $$createField7_0($$parsedSource["updates"]);
+        if ("available" in $$parsedSource) {
+            $$parsedSource["available"] = $$createField7_0($$parsedSource["available"]);
         }
         return new Row($$parsedSource as Partial<Row>);
     }
@@ -109,6 +75,7 @@ export enum Status {
     StatusSomeDownloaded = "some_downloaded",
     StatusAllDownloaded = "all_downloaded",
     StatusNone = "none",
+    StatusUpToDate = "up_to_date",
     StatusUnreachable = "unreachable",
 };
 
