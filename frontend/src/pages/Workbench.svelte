@@ -45,7 +45,7 @@
   type Title = downloads.Title
   const EMULATOR_COLUMN_LABELS = ['Game', 'Status', 'Actions']
   const DOWNLOAD_COLUMN_LABELS = {
-    title: ['Title', 'Firmware Version', 'Version', 'Size', 'Action'],
+    title: ['Title', 'Firmware', 'Version', 'Size', 'Action'],
     firmware: ['Region', 'Version', 'Size', 'Action'],
   }
 
@@ -849,7 +849,7 @@
                       <div class="font-mono text-muted-soft">{row.titleId}</div>
                     {/if}
                   </td>
-                  <td class="font-mono">{row.systemVersion ? `v${row.systemVersion}` : '—'}</td>
+                  <td class="font-mono">{row.systemVersion ? `v${row.systemVersion} +` : '—'}</td>
                 {/if}
                 <td class="font-mono">
                   v{row.version}
