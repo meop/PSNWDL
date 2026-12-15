@@ -1019,7 +1019,7 @@
     <div class="workbench-panel-head">
       <div class="workbench-panel-title">
         <h2>Library</h2>
-        <p>Stored updates</p>
+        <p>Download library</p>
       </div>
     </div>
 
