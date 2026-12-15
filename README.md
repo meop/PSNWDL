@@ -508,8 +508,7 @@ cd .. && wails3 build
 PSNWDL is released under the [MIT License](LICENSE). Downloaded PlayStation packages are not covered by that license:
 they remain Sony's signed content and must not be redistributed.
 
-Generated game-name labels turn a colon into ` - `, replace other filesystem-reserved characters with hyphens,
-remove control characters, trim
-dots/spaces, and prefix Windows device names with an underscore. Valid Unicode is preserved. Long generated labels are
-shortened on character boundaries while retaining title IDs, metadata tags and source-file extensions. Archive labels
-use the same rules on every host; publisher leaf filenames remain unchanged.
+Generated game-name labels turn a colon into ` - `, replace other filesystem-reserved characters with hyphens, remove
+control characters, trim dots/spaces, and prefix Windows device names with an underscore. Valid Unicode is preserved.
+Long generated labels are shortened on character boundaries while retaining title IDs, metadata tags and source-file
+extensions. Archive labels use the same rules on every host; publisher leaf filenames remain unchanged.

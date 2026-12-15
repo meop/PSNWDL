@@ -103,14 +103,13 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     `region/[FW-version]/original.PUP`. Reuse an unambiguous existing title folder by bracketed ID. Archive names come
     only from Sony's title metadata, sanitized for filesystems (a colon becomes ` - `); never from file names or a
     casing guess. Templates belong only to game-libs' imported source games. Strip trademark symbols from generated
-    folders. Preserve publisher leaf names and the original RPCS3 display title. Read
-    both TITLE/title metadata for human labels; missing names use one [ID] token. Every download, scan, watch, reconcile
-    and install must use effective roots. No auto-migration or automatic installation. Reject overlapping roots,
-    linked/reparse paths and base-game data in outputs. Test the shared JSON layout vectors and preserve all
-    same-version packages identified by filename/URL. Normalize firmware requirements in the platform metadata parsers
-    using the shared firmware version fixtures. Sony archive versions omit leading zeros from the first component. The
-    Library tree shows versions under title and region folders. Folder labels expose paths on hover and Open actions
-    browse the archive.
+    folders. Preserve publisher leaf names and the original RPCS3 display title. Read both TITLE/title metadata for
+    human labels; missing names use one [ID] token. Every download, scan, watch, reconcile and install must use
+    effective roots. No auto-migration or automatic installation. Reject overlapping roots, linked/reparse paths and
+    base-game data in outputs. Test the shared JSON layout vectors and preserve all same-version packages identified by
+    filename/URL. Normalize firmware requirements in the platform metadata parsers using the shared firmware version
+    fixtures. Sony archive versions omit leading zeros from the first component. The Library tree shows versions under
+    title and region folders. Folder labels expose paths on hover and Open actions browse the archive.
 
 12. **Download results keep Library matches visible but disabled.** Matching is local and reactive against the
     downloaded-library store: completion makes the matching row non-interactive and deletion enables it again when that
