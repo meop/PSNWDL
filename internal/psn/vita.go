@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/xml"
 	"fmt"
+
+	"PSNWDL/internal/layout"
 	"io"
 	"net/http"
 )
@@ -121,7 +123,7 @@ func parseVitaVerXML(body []byte, expectedTID string) (*Title, error) {
 
 	for _, p := range tp.Tag.Packages {
 		t.Updates = append(t.Updates, Update{
-			Version:       p.Version,
+			Version:       layout.CanonicalVersion(p.Version),
 			Size:          p.Size,
 			SHA1Sum:       p.SHA1Sum,
 			URL:           p.URL,

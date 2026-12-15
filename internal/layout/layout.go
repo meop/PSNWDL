@@ -131,6 +131,22 @@ func TitleDir(root, titleID, name string) (string, error) {
 	return filepath.Join(root, name), nil
 }
 
+// CanonicalVersion removes padding from the first numeric version component.
+func CanonicalVersion(version string) string {
+	end := strings.IndexAny(version, ".-")
+	if end < 0 {
+		end = len(version)
+	}
+	if end == 0 || !versionPattern.MatchString(version) {
+		return version
+	}
+	major := strings.TrimLeft(version[:end], "0")
+	if major == "" {
+		major = "0"
+	}
+	return major + version[end:]
+}
+
 func PackageRelative(version, rawURL string, drmFree bool) (string, error) {
 	return packageRelative("TU", version, rawURL, drmFree)
 }
@@ -179,7 +195,7 @@ func packageRelative(prefix, version, rawURL string, drmFree bool) (string, erro
 	if !portableFilename(name) {
 		return "", fmt.Errorf("unsafe package filename %q", name)
 	}
-	folder := "[" + prefix + "-" + version + "]"
+	folder := "[" + prefix + "-" + CanonicalVersion(version) + "]"
 	if part != "" {
 		folder = filepath.Join(folder, "[PART-"+part+"]")
 	}

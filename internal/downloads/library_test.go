@@ -16,13 +16,13 @@ func TestScanUsesFirmwareAndTitleBranches(t *testing.T) {
 	if err := os.MkdirAll(titleDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(titleDir, "[TU-01.05]"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(titleDir, "[TU-1.05]"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(firmwareDir, "firmware_4.93.pup"), []byte("pup"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(titleDir, "[TU-01.05]", "update.pkg"), []byte("pkg"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(titleDir, "[TU-1.05]", "update.pkg"), []byte("pkg"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	// A download in progress, alone in its title folder or beside a finished
@@ -85,10 +85,10 @@ func TestScanOrdersPS5FirmwareByAllNumericComponents(t *testing.T) {
 func TestLibraryNamesRetainRevisionTagsWithoutRepeatingTheTitleID(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "Game [BCUS98114] [REV-02.00] [APP-01.00]")
-	if err := os.MkdirAll(filepath.Join(dir, "[TU-01.05]"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "[TU-1.05]"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "[TU-01.05]", "original.pkg"), []byte("pkg"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "[TU-1.05]", "original.pkg"), []byte("pkg"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	title, err := scanTitle("ps3", dir, "BCUS98114")

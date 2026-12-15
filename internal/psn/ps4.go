@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
+
+	"PSNWDL/internal/layout"
 	"io"
 	"net/http"
 	"strings"
@@ -138,7 +140,7 @@ func parsePS4VerXML(body []byte, expectedTID string) (*Title, error) {
 			systemVersion = p.LegacySystemVersion
 		}
 		t.Updates = append(t.Updates, Update{
-			Version:       p.Version,
+			Version:       layout.CanonicalVersion(p.Version),
 			Size:          p.Size,
 			SHA1Sum:       p.SHA1Sum,
 			URL:           u,

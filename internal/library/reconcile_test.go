@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"PSNWDL/internal/layout"
 	"PSNWDL/internal/psn"
 	"PSNWDL/internal/rpcs3"
 )
@@ -82,7 +83,7 @@ func (f *fakePSN) LookupPS3(_ context.Context, tid string) (*psn.Title, error) {
 
 func writeCachedPKG(t *testing.T, root, tid, version string) string {
 	t.Helper()
-	dir := filepath.Join(root, "ps3", "@title", tid, "[TU-"+version+"]")
+	dir := filepath.Join(root, "ps3", "@title", tid, "[TU-"+layout.CanonicalVersion(version)+"]")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

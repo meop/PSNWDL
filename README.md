@@ -434,8 +434,8 @@ data. Do not point archive roots at an emulator's installed game tree. Existing 
 were given; subsequent jobs use new settings. Stop active downloads before changing a shared archive's location.
 
 ```text
-<title_updates_dir>/Game name [BCUS98114]/[TU-01.05]/original-Sony-name.pkg
-<title_updates_dir>/Game name [BCUS98114]/[TU-01.05]/drm-free/alternate-name.pkg
+<title_updates_dir>/Game name [BCUS98114]/[TU-1.05]/original-Sony-name.pkg
+<title_updates_dir>/Game name [BCUS98114]/[TU-1.05]/drm-free/alternate-name.pkg
 <firmware_dir>/us/[FW-4.93]/PS3UPDAT.PUP
 <firmware_dir>/us/[FW-13.52]/[TYPE-recovery]/PS4UPDATE.PUP
 ```
@@ -444,15 +444,16 @@ Names put the human title first and the verified title ID last. Archive folder n
 naming templates or rename controls. PS3, PS Vita and PS4 lookups read the title name from Sony's `paramsfo` metadata.
 If no name is provided, the fallback is `[TitleID]`. PS5 currently supplies firmware downloads. Publisher leaf filenames
 are always preserved. An existing folder containing one `[TitleID]` token is reused even when its human label differs
-from Sony's; multiple matches are an error. Version folders carry metadata while publisher filenames remain unchanged.
-The Library also reads versions from older `firmware_<version>.pup` filenames when a version folder is absent. Packages
-sharing a version stay distinct. PS4 manifest pieces use `[TU-version]/[PART-number]/original-piece.pkg`; PS5 firmware
-retains its native dotted/hyphenated version in `[FW-version]`. Nonstandard firmware variants use a `[TYPE-recovery]`,
-`[TYPE-fonts]` or `[TYPE-preinst]` subfolder, so identical publisher filenames cannot collide with normal firmware. Vita
-auxiliary firmware uses Sony's `spkg_version` metadata. Scanning, reactive Download matches, RPCS3 reconciliation and
-explicit installation all use these effective roots. File watching includes custom paths and newly created version
-folders. Downloads preserve completed files, including a file that appears at the destination while a download is
-running. Keep manually managed packages under `@title\sony` when sharing a title root with game-libs.
+from Sony's; multiple matches are an error. Version folders omit leading zeros from the first version component.
+Publisher filenames remain unchanged. The Library also reads versions from older `firmware_<version>.pup` filenames when
+a version folder is absent. Packages sharing a version stay distinct. PS4 manifest pieces use
+`[TU-version]/[PART-number]/original-piece.pkg`; PS5 firmware retains its native dotted/hyphenated version in
+`[FW-version]`. Nonstandard firmware variants use a `[TYPE-recovery]`, `[TYPE-fonts]` or `[TYPE-preinst]` subfolder, so
+identical publisher filenames cannot collide with normal firmware. Vita auxiliary firmware uses Sony's `spkg_version`
+metadata. Scanning, reactive Download matches, RPCS3 reconciliation and explicit installation all use these effective
+roots. File watching includes custom paths and newly created version folders. Downloads preserve completed files,
+including a file that appears at the destination while a download is running. Keep manually managed packages under
+`@title\sony` when sharing a title root with game-libs.
 
 Use the same two paths in the standalone `game-libs` platform config (`updates_dir` and `firmware_dir`). It supports
 PS3, PS Vita and PS4 title/firmware archives, plus PS5 firmware. It scans extracted game PARAM.SFO files without

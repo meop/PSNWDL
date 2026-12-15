@@ -72,8 +72,8 @@ func TestParsePS3VerXML_Valid(t *testing.T) {
 	if len(got.Updates) != 2 {
 		t.Fatalf("Updates len = %d, want 2", len(got.Updates))
 	}
-	if got.Updates[0].Version != "01.04" || got.Updates[1].Version != "01.05" {
-		t.Errorf("versions = [%q, %q], want [01.04, 01.05]",
+	if got.Updates[0].Version != "1.04" || got.Updates[1].Version != "1.05" {
+		t.Errorf("versions = [%q, %q], want [1.04, 1.05]",
 			got.Updates[0].Version, got.Updates[1].Version)
 	}
 	if got.Updates[0].Size != 1024 || got.Updates[1].Size != 2048 {
@@ -118,7 +118,7 @@ func TestParsePS3VerXML_DRMFreeRows(t *testing.T) {
 	if got.DRMType != "drm_free" {
 		t.Errorf("DRMType = %q, want drm_free", got.DRMType)
 	}
-	if got.Version != "01.00" {
+	if got.Version != "1.00" {
 		t.Errorf("Version = %q, want package version fallback", got.Version)
 	}
 	if got.URL != "http://example.com/drm-free.pkg" {

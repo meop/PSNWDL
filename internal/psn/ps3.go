@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/xml"
 	"fmt"
+
 	"io"
 	"net/http"
 	"regexp"
@@ -12,6 +13,7 @@ import (
 
 	"PSNWDL/internal/activity"
 	"PSNWDL/internal/config"
+	"PSNWDL/internal/layout"
 )
 
 const ps3VerXMLEndpoint = "https://a0.ww.np.dl.playstation.net/tpl/np/%s/%s-ver.xml"
@@ -163,7 +165,7 @@ func parsePS3VerXMLWithOptions(body []byte, expectedTID string, includeDRMFree b
 
 	for _, p := range tp.Tag.Packages {
 		t.Updates = append(t.Updates, Update{
-			Version:       p.Version,
+			Version:       layout.CanonicalVersion(p.Version),
 			Size:          p.Size,
 			SHA1Sum:       p.SHA1Sum,
 			URL:           p.URL,
@@ -180,7 +182,7 @@ func parsePS3VerXMLWithOptions(body []byte, expectedTID string, includeDRMFree b
 					version = p.Version
 				}
 				t.Updates = append(t.Updates, Update{
-					Version:       version,
+					Version:       layout.CanonicalVersion(version),
 					Size:          u.Size,
 					SHA1Sum:       u.SHA1Sum,
 					URL:           u.URL,

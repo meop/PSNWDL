@@ -16,6 +16,11 @@ func TestPackageNeedsInstall(t *testing.T) {
 		{"01.05", "01.04", true},
 		{"01.05", "01.05", false},
 		{"01.04", "01.05", false},
+		{"1.05", "01.05", false},
+		{"1.04", "01.05", false},
+		{"1.06", "01.05", true},
+		{"10.02", "09.99", true},
+		{"9.99", "10.02", false},
 	}
 	for _, test := range tests {
 		if got := PackageNeedsInstall(test.pkg, test.installed); got != test.want {

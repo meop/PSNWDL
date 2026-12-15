@@ -199,11 +199,11 @@ func TestLookupPS4ResolvesManifests(t *testing.T) {
 		got = append(got, u.Version+"="+u.URL+"#"+u.SHA1Sum)
 	}
 	want := []string{
-		"01.02 part 1=https://p/a.pkg#aa",
-		"01.02 part 3=https://p/b.pkg#bb",
-		"01.03=https://p/c.pkg#cc",
-		"01.04=https://gs2.ww.prod.dl.playstation.net/m/broken.json#",
-		"01.05=https://gs2.ww.prod.dl.playstation.net/direct.pkg#",
+		"1.02 part 1=https://p/a.pkg#aa",
+		"1.02 part 3=https://p/b.pkg#bb",
+		"1.03=https://p/c.pkg#cc",
+		"1.04=https://gs2.ww.prod.dl.playstation.net/m/broken.json#",
+		"1.05=https://gs2.ww.prod.dl.playstation.net/direct.pkg#",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("updates:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

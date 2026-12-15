@@ -170,7 +170,7 @@ func TestParseFirmwareXML_VitaRecoveryTypes(t *testing.T) {
 	if len(entries) != 3 {
 		t.Fatalf("entries len = %d, want 3", len(entries))
 	}
-	if entries[1].Version != "01.000.010" || entries[2].Version != "01.000.000" {
+	if entries[1].Version != "1.000.010" || entries[2].Version != "1.000.000" {
 		t.Fatalf("auxiliary firmware versions lost: %+v", entries)
 	}
 	if entries[1].Type != "Fonts" {

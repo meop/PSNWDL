@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"PSNWDL/internal/pkg"
 	"PSNWDL/internal/psn"
@@ -73,5 +72,5 @@ func PackageNeedsInstall(packageVersion, installedVersion string) bool {
 	if installedVersion == "" {
 		return true
 	}
-	return strings.Compare(packageVersion, installedVersion) > 0
+	return pkg.CompareAppVersions(packageVersion, installedVersion) > 0
 }

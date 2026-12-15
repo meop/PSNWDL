@@ -76,10 +76,10 @@ func TestPS5FirmwareVersionRetainsHyphenatedComponents(t *testing.T) {
 
 func TestPS4ManifestPiecesKeepOriginalNamesAndSeparateParts(t *testing.T) {
 	got, err := PackageRelative("01.12 part 2", "https://sony.test/part2.pkg", false)
-	if err != nil || filepath.ToSlash(got) != "[TU-01.12]/[PART-2]/part2.pkg" {
+	if err != nil || filepath.ToSlash(got) != "[TU-1.12]/[PART-2]/part2.pkg" {
 		t.Fatalf("%s, %v", got, err)
 	}
-	if FileVersion(got) != "01.12 part 2" {
+	if FileVersion(got) != "1.12 part 2" {
 		t.Fatalf("part metadata lost: %s", FileVersion(got))
 	}
 }

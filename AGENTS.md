@@ -106,8 +106,9 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     and install must use effective roots. No auto-migration or automatic installation. Reject overlapping roots,
     linked/reparse paths and base-game data in outputs. Test the shared JSON layout vectors and preserve all
     same-version packages identified by filename/URL. Normalize firmware requirements in the platform metadata parsers
-    using the shared firmware version fixtures. The Library tree shows versions under title and region folders. Folder
-    labels expose paths on hover and Open actions browse the archive.
+    using the shared firmware version fixtures. Sony archive versions omit leading zeros from the first component. The
+    Library tree shows versions under title and region folders. Folder labels expose paths on hover and Open actions
+    browse the archive.
 
 12. **Download results keep Library matches visible but disabled.** Matching is local and reactive against the
     downloaded-library store: completion makes the matching row non-interactive and deletion enables it again when that

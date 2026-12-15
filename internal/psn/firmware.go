@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"PSNWDL/internal/layout"
 )
 
 // FirmwareEntry describes a single firmware PUP available from Sony's CDN.
@@ -149,11 +151,7 @@ func normalisePS3Version(raw string) string {
 	if match == nil {
 		return raw
 	}
-	major := strings.TrimLeft(match[1], "0")
-	if major == "" {
-		major = "0"
-	}
-	return major + "." + match[2]
+	return layout.CanonicalVersion(match[1] + "." + match[2])
 }
 
 var dottedFirmwareRelease = regexp.MustCompile(`^([0-9]{1,2})\.([0-9]{2})$`)
@@ -161,9 +159,8 @@ var dottedFirmwareRelease = regexp.MustCompile(`^([0-9]{1,2})\.([0-9]{2})$`)
 // PS4 and Vita encode the release digits in the upper two bytes.
 func normalisePackedFirmwareVersion(raw string) string {
 	raw = strings.TrimSpace(raw)
-	if match := dottedFirmwareRelease.FindStringSubmatch(raw); match != nil {
-		major, _ := strconv.Atoi(match[1])
-		return fmt.Sprintf("%d.%s", major, match[2])
+	if dottedFirmwareRelease.MatchString(raw) {
+		return layout.CanonicalVersion(raw)
 	}
 	packed, err := strconv.ParseUint(raw, 10, 32)
 	if err != nil || packed == 0 || packed&0xffff != 0 {
@@ -461,7 +458,7 @@ func firmwareEntry(region, typ, version string, image fwImage) (FirmwareEntry, b
 	return FirmwareEntry{
 		Region:  region,
 		Type:    typ,
-		Version: version,
+		Version: layout.CanonicalVersion(version),
 		URL:     rawURL,
 		Size:    image.Size,
 	}, true

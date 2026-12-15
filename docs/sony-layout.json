@@ -2,36 +2,36 @@
   {
     "version": "01.05",
     "url": "https://example.invalid/UP9000-BCUS98114_00-A0105.pkg",
-    "relative": "[TU-01.05]/UP9000-BCUS98114_00-A0105.pkg"
+    "relative": "[TU-1.05]/UP9000-BCUS98114_00-A0105.pkg"
   },
   {
     "version": "01.05",
     "url": "https://example.invalid/second.pkg?cache=1",
-    "relative": "[TU-01.05]/second.pkg"
+    "relative": "[TU-1.05]/second.pkg"
   },
   {
     "version": "02.00",
     "url": "https://example.invalid/Patch%20A.pkg",
-    "relative": "[TU-02.00]/Patch A.pkg"
+    "relative": "[TU-2.00]/Patch A.pkg"
   },
   {
     "mode": "ps_vita",
     "version": "01.10",
     "url": "https://example.invalid/UP9000-PCSE00011_00-A0110.pkg",
-    "relative": "[TU-01.10]/UP9000-PCSE00011_00-A0110.pkg"
+    "relative": "[TU-1.10]/UP9000-PCSE00011_00-A0110.pkg"
   },
   {
     "mode": "ps4",
     "version": "01.12 part 2",
     "url": "https://example.invalid/original-part.pkg",
-    "relative": "[TU-01.12]/[PART-2]/original-part.pkg"
+    "relative": "[TU-1.12]/[PART-2]/original-part.pkg"
   },
   {
     "mode": "ps3",
     "drm_free": true,
     "version": "01.05",
     "url": "https://example.invalid/alternate.pkg",
-    "relative": "[TU-01.05]/drm-free/alternate.pkg"
+    "relative": "[TU-1.05]/drm-free/alternate.pkg"
   },
   {
     "mode": "ps3",
@@ -73,7 +73,7 @@
     "version": "01.000.010",
     "variant": "fonts",
     "url": "https://sony.test/PSP2UPDAT.PUP",
-    "relative": "us/[FW-01.000.010]/[TYPE-fonts]/PSP2UPDAT.PUP"
+    "relative": "us/[FW-1.000.010]/[TYPE-fonts]/PSP2UPDAT.PUP"
   },
   {
     "mode": "ps_vita",
@@ -82,7 +82,7 @@
     "version": "01.000.000",
     "variant": "preinst",
     "url": "https://sony.test/PSP2UPDAT.PUP",
-    "relative": "us/[FW-01.000.000]/[TYPE-preinst]/PSP2UPDAT.PUP"
+    "relative": "us/[FW-1.000.000]/[TYPE-preinst]/PSP2UPDAT.PUP"
   },
   {
     "mode": "ps5",

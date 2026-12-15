@@ -1,6 +1,7 @@
 package pkg
 
 import (
+	"cmp"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -462,6 +463,15 @@ func parseVersion(v string) [2]int {
 		out[i] = n
 	}
 	return out
+}
+
+// CompareAppVersions compares the two numeric fields of PS3 APP_VER.
+func CompareAppVersions(a, b string) int {
+	left, right := parseVersion(a), parseVersion(b)
+	if left[0] != right[0] {
+		return cmp.Compare(left[0], right[0])
+	}
+	return cmp.Compare(left[1], right[1])
 }
 
 func sortStrings(ss []string) {
