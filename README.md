@@ -80,7 +80,7 @@ versions must pass its review process before becoming available on the normal fe
   needed by RPCS3. The list skips entries whose folders are unavailable.
 - **RPCS3 install (PS3)** — Install and Install all install Library packages for the listed games in version order. The
   app compares package versions with both the game's version and the version installed in RPCS3. Game titles use the
-  original display text. Generated archive folders omit trademark and service-mark symbols.
+  original display text. Generated archive folders keep trademark and service-mark symbols.
 - **Live refresh** — PSNWDL watches its settings file and the three paths it names (the Library, `games.yml` and
   `dev_hdd0/game`). An edit to the settings file applies like a change in Settings, and changes made by RPCS3, a file
   manager or another tool show up in the panes without a refresh. The Emulator pane's Check button asks the server again

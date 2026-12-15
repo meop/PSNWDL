@@ -105,7 +105,7 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     contain the title ID are tried in sorted order, skipping @/. folders and links, and the first with a game PARAM.SFO
     for that ID wins. With no dump, the title in Sony's update listing is used (layout.GameTitle, tested by the shared
     sony-game-title-walk vectors). Names are sanitized for filesystems (a colon becomes ` - `); never taken from file
-    names or RPCS3. Templates belong only to game-libs' imported source games. Strip trademark symbols from generated
+    names or RPCS3. Templates belong only to game-libs' imported source games. Keep trademark symbols in generated
     folders. Preserve publisher leaf names and the original RPCS3 display title. Read both TITLE/title metadata for
     human labels; missing names use one [ID] token. Every download, scan, watch, reconcile and install must use
     effective roots. No auto-migration or automatic installation. Reject overlapping roots, linked/reparse paths and

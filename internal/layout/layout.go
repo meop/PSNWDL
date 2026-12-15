@@ -41,9 +41,6 @@ func CleanName(name string) string {
 		if r < 0x20 {
 			return ' '
 		}
-		if strings.ContainsRune("™®℠", r) {
-			return -1
-		}
 		if strings.ContainsRune(`\/:*?"<>|`, r) {
 			return '-'
 		}

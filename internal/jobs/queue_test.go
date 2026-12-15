@@ -682,7 +682,7 @@ func TestSonyArchiveDestinationPrefersTheGameDumpTitle(t *testing.T) {
 	q.SetStorage(storage)
 	got, err := q.destinationPath(Request{Mode: "ps4", TitleID: "CUSA00900", TitleName: "Bloodborne 1.12",
 		Update: psn.Update{Version: "01.12", URL: "https://sony.test/piece.pkg"}})
-	want := filepath.Join(base, "@title", "Bloodborne [CUSA00900]", "[TU-1.12]", "piece.pkg")
+	want := filepath.Join(base, "@title", "Bloodborne™ [CUSA00900]", "[TU-1.12]", "piece.pkg")
 	if err != nil || got != want {
 		t.Fatalf("path = %q, %v; want %q", got, err, want)
 	}
