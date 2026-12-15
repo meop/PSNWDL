@@ -2,6 +2,7 @@
 package layout
 
 import (
+	"PSNWDL/internal/checksums"
 	"PSNWDL/internal/config"
 	"PSNWDL/internal/pkg"
 	"fmt"
@@ -195,6 +196,9 @@ func PlaceTitleDir(root, titleID, name string, rename func(from, to string) erro
 	}
 	if err := rename(found, wanted); err != nil {
 		return "", fmt.Errorf("rename title folder: %w", err)
+	}
+	if err := checksums.Move(root, found, wanted); err != nil {
+		return "", fmt.Errorf("follow the renamed folder in %s: %w", checksums.Name, err)
 	}
 	return wanted, nil
 }

@@ -103,19 +103,21 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
     `region/[FW-version]/original.PUP`. An unambiguous existing title folder found by bracketed ID is renamed in place
     to the current name when a download is enqueued (layout.PlaceTitleDir), unless a job for that title is active; the
     file watcher releases the folder for the rename (watch.Unwatched), since Windows refuses to rename a watched folder.
-    The archive name is the TITLE of the game dump found by walking up from the title archive root: at each level,
-    subfolders whose names contain the title ID are tried in sorted order, skipping @/. folders and links, and the first
-    with a game PARAM.SFO for that ID wins. With no dump, the title in Sony's update listing is used (layout.GameTitle,
-    tested by the shared sony-game-title-walk vectors). Names are sanitized for filesystems (a colon becomes a hyphen
-    with a space on each side); never taken from file names or RPCS3. Templates belong only to game-libs' imported
-    source games. Keep trademark symbols in generated folders. Preserve publisher leaf names and the original RPCS3
-    display title. Read both TITLE/title metadata for human labels; missing names use one [ID] token. Every download,
-    scan, watch, reconcile and install must use effective roots. No auto-migration or automatic installation. Reject
-    overlapping roots, linked/reparse paths and base-game data in outputs. Test the shared JSON layout vectors and
-    preserve all same-version packages identified by filename/URL. Normalize firmware requirements in the platform
-    metadata parsers using the shared firmware version fixtures. Sony archive versions omit leading zeros from the first
-    component. The Library tree shows versions under title and region folders. Folder labels expose paths on hover and
-    Open actions browse the archive.
+    Each archive root keeps SHA1SUMS (internal/checksums), shared with game-libs: a verified download's whole-file SHA-1
+    is recorded, a folder rename moves its entries, and nothing re-hashes a recorded file. The archive name is the TITLE
+    of the game dump found by walking up from the title archive root: at each level, subfolders whose names contain the
+    title ID are tried in sorted order, skipping @/. folders and links, and the first with a game PARAM.SFO for that ID
+    wins. With no dump, the title in Sony's update listing is used (layout.GameTitle, tested by the shared
+    sony-game-title-walk vectors). Names are sanitized for filesystems (a colon becomes a hyphen with a space on each
+    side); never taken from file names or RPCS3. Templates belong only to game-libs' imported source games. Keep
+    trademark symbols in generated folders. Preserve publisher leaf names and the original RPCS3 display title. Read
+    both TITLE/title metadata for human labels; missing names use one [ID] token. Every download, scan, watch, reconcile
+    and install must use effective roots. No auto-migration or automatic installation. Reject overlapping roots,
+    linked/reparse paths and base-game data in outputs. Test the shared JSON layout vectors and preserve all
+    same-version packages identified by filename/URL. Normalize firmware requirements in the platform metadata parsers
+    using the shared firmware version fixtures. Sony archive versions omit leading zeros from the first component. The
+    Library tree shows versions under title and region folders. Folder labels expose paths on hover and Open actions
+    browse the archive.
 
 12. **Download results keep Library matches visible but disabled.** Matching is local and reactive against the
     downloaded-library store: completion makes the matching row non-interactive and deletion enables it again when that

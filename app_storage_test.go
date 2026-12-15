@@ -1,13 +1,17 @@
 package main
 
 import (
+	"PSNWDL/internal/checksums"
 	"PSNWDL/internal/config"
 	"PSNWDL/internal/jobs"
 	"PSNWDL/internal/psn"
 	"PSNWDL/internal/rpcs3"
+	"crypto/sha1"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -43,6 +47,13 @@ func TestConfiguredRootsUsedForDownloadsScanAndReconcile(t *testing.T) {
 	}
 	if _, err := os.Stat(humanDir); !os.IsNotExist(err) {
 		t.Fatalf("out-of-date folder was not renamed: %v", err)
+	}
+	sums, err := os.ReadFile(filepath.Join(base, "updates", checksums.Name))
+	for _, name := range []string{"first", "second"} {
+		line := fmt.Sprintf("%x  Sony name [BCUS98114]/[TU-1.01]/%s.pkg\n", sha1.Sum(payloadFor(name)), name)
+		if err != nil || !strings.Contains(string(sums), line) {
+			t.Fatalf("%s missing %q: %q, %v", checksums.Name, line, sums, err)
+		}
 	}
 	titles, err := app.ListDownloadLibrary()
 	if err != nil || len(titles) != 1 || len(titles[0].Files) != 2 {

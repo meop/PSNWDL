@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"PSNWDL/internal/activity"
+	"PSNWDL/internal/checksums"
 	"PSNWDL/internal/config"
 	"PSNWDL/internal/layout"
 	"PSNWDL/internal/psn"
@@ -411,7 +412,7 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 		}
 		q.setState(j, StateVerifying, "")
 		q.activity.InfoWithJob("jobs", "Verifying size and SHA-1", j.ID)
-		verr := q.verify(j, partPath)
+		sum, verr := q.verify(j, partPath)
 		<-q.verifySem
 
 		if ctx.Err() != nil {
@@ -436,6 +437,9 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 			break
 		}
 		q.activity.InfoWithJob("jobs", "Verify OK", j.ID)
+		if err := checksums.Record(q.archiveRoot(j), j.DestPath, sum); err != nil {
+			q.activity.ErrorWithJob("jobs", fmt.Sprintf("Record in %s: %v", checksums.Name, err), j.ID)
+		}
 		lastErr = nil
 		break
 	}
@@ -450,9 +454,11 @@ func (q *Queue) run(ctx context.Context, cancel context.CancelFunc, j *Job) {
 	q.activity.InfoWithJob("jobs", "Job complete", j.ID)
 }
 
-func (q *Queue) verify(j *Job, path string) error {
+// verify checks a download against its listing and returns its whole-file
+// SHA-1, which SHA1SUMS records.
+func (q *Queue) verify(j *Job, path string) (string, error) {
 	if err := verifySize(path, j.Update.Size); err != nil {
-		return err
+		return "", err
 	}
 
 	switch j.Kind {
@@ -781,6 +787,19 @@ func (q *Queue) renamer() func(from, to string) error {
 	return os.Rename
 }
 
+func (q *Queue) archiveRoot(j *Job) string {
+	q.mu.Lock()
+	storage := q.storage
+	if storage.LibraryDir == "" {
+		storage.LibraryDir = q.libraryDir
+	}
+	q.mu.Unlock()
+	if j.Kind == KindFirmware {
+		return storage.FirmwareRoot(j.Mode)
+	}
+	return storage.TitleRoot(j.Mode)
+}
+
 func (q *Queue) titleActive(mode, titleID string) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -808,54 +827,51 @@ func verifySize(path string, expected int64) error {
 
 // verifyFull checks the SHA-1 of the whole file; an empty expectedSHA1 skips
 // the check.
-func verifyFull(path, expectedSHA1 string) error {
-	if expectedSHA1 == "" {
-		return nil
-	}
+func verifyFull(path, expectedSHA1 string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return fmt.Errorf("open for verify: %w", err)
+		return "", fmt.Errorf("open for verify: %w", err)
 	}
 	defer f.Close()
 
 	h := sha1.New()
 	if _, err := io.Copy(h, f); err != nil {
-		return fmt.Errorf("hash: %w", err)
+		return "", fmt.Errorf("hash: %w", err)
 	}
 	got := hex.EncodeToString(h.Sum(nil))
-	if !strings.EqualFold(got, expectedSHA1) {
-		return fmt.Errorf("sha1 mismatch: got %s, want %s", got, expectedSHA1)
+	if expectedSHA1 != "" && !strings.EqualFold(got, expectedSHA1) {
+		return "", fmt.Errorf("sha1 mismatch: got %s, want %s", got, expectedSHA1)
 	}
-	return nil
+	return got, nil
 }
 
 // verifyPS3 checks the SHA-1 of all but the trailing digest; an empty
 // expectedSHA1 skips the check.
-func verifyPS3(path, expectedSHA1 string) error {
+func verifyPS3(path, expectedSHA1 string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return fmt.Errorf("open for verify: %w", err)
+		return "", fmt.Errorf("open for verify: %w", err)
 	}
 	defer f.Close()
 
 	info, err := f.Stat()
 	if err != nil {
-		return fmt.Errorf("stat: %w", err)
+		return "", fmt.Errorf("stat: %w", err)
 	}
 	if info.Size() < ps3TrailerBytes {
-		return fmt.Errorf("file too small: %d bytes", info.Size())
+		return "", fmt.Errorf("file too small: %d bytes", info.Size())
 	}
 
-	h := sha1.New()
-	if _, err := io.CopyN(h, f, info.Size()-ps3TrailerBytes); err != nil {
-		return fmt.Errorf("hash: %w", err)
+	whole, h := sha1.New(), sha1.New()
+	if _, err := io.CopyN(io.MultiWriter(whole, h), f, info.Size()-ps3TrailerBytes); err != nil {
+		return "", fmt.Errorf("hash: %w", err)
+	}
+	if _, err := io.Copy(whole, f); err != nil {
+		return "", fmt.Errorf("hash: %w", err)
 	}
 	got := hex.EncodeToString(h.Sum(nil))
-	if expectedSHA1 == "" {
-		return nil
+	if expectedSHA1 != "" && !strings.EqualFold(got, expectedSHA1) {
+		return "", fmt.Errorf("sha1 mismatch: got %s, want %s", got, expectedSHA1)
 	}
-	if !strings.EqualFold(got, expectedSHA1) {
-		return fmt.Errorf("sha1 mismatch: got %s, want %s", got, expectedSHA1)
-	}
-	return nil
+	return hex.EncodeToString(whole.Sum(nil)), nil
 }
