@@ -81,6 +81,26 @@ func (w *Watcher) Set(targets []Target) {
 	}
 }
 
+// Unwatched runs fn with nothing at or below dir watched, then watches the
+// targets again. Windows refuses to rename a folder while a watch holds it.
+func (w *Watcher) Unwatched(dir string, fn func() error) error {
+	w.mu.Lock()
+	fsw, targets := w.fs, w.targets
+	w.mu.Unlock()
+	if fsw == nil {
+		return fn()
+	}
+	dir = filepath.Clean(dir)
+	for _, path := range fsw.WatchList() {
+		if _, inside := levelBelow(dir, path); inside {
+			_ = fsw.Remove(path)
+		}
+	}
+	err := fn()
+	w.Set(targets)
+	return err
+}
+
 // Close stops the watcher and any pending callbacks.
 func (w *Watcher) Close() error {
 	w.mu.Lock()

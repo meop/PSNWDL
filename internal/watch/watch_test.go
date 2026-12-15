@@ -222,3 +222,24 @@ func TestRootRecreatedWithoutResettingTargets(t *testing.T) {
 	writeFile(t, filepath.Join(root, "Game", "update.pkg"), "changed package")
 	expectChange(t, changes, "library")
 }
+
+func TestUnwatchedLetsAWatchedFolderBeRenamed(t *testing.T) {
+	root := t.TempDir()
+	old := filepath.Join(root, "Old [CUSA00001]", "[TU-1.00]")
+	if err := os.MkdirAll(old, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	w, err := New(time.Hour, func(string) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	w.Set([]Target{{Kind: "library", Root: root, Depth: 4}})
+	from, to := filepath.Dir(old), filepath.Join(root, "New [CUSA00001]")
+	if err := w.Unwatched(from, func() error { return os.Rename(from, to) }); err != nil {
+		t.Fatalf("rename of a watched folder: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(to, "[TU-1.00]")); err != nil {
+		t.Fatal(err)
+	}
+}

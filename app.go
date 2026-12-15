@@ -119,6 +119,9 @@ func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) 
 	} else {
 		a.watcher = watcher
 		a.watchConfiguredPaths(a.cfg)
+		a.jobs.SetRenamer(func(from, to string) error {
+			return watcher.Unwatched(from, func() error { return os.Rename(from, to) })
+		})
 	}
 	return nil
 }

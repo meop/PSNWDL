@@ -166,7 +166,40 @@ func dumpTitle(dir, mode, titleID string) string {
 	return info.Title
 }
 
+// TitleDir is the existing folder for titleID under root, or else the folder
+// name would give it.
 func TitleDir(root, titleID, name string) (string, error) {
+	found, err := findTitleDir(root, titleID)
+	if err != nil || found != "" {
+		return found, err
+	}
+	return newTitleDir(root, titleID, name)
+}
+
+// PlaceTitleDir is the folder name gives titleID under root; an existing
+// folder for titleID under another name is renamed to it with rename.
+func PlaceTitleDir(root, titleID, name string, rename func(from, to string) error) (string, error) {
+	found, err := findTitleDir(root, titleID)
+	if err != nil {
+		return "", err
+	}
+	wanted, err := newTitleDir(root, titleID, name)
+	if err != nil || found == "" || found == wanted {
+		return wanted, err
+	}
+	if target, err := os.Lstat(wanted); err == nil {
+		// A case-only rename on a case-insensitive filesystem finds itself.
+		if source, err := os.Lstat(found); err != nil || !os.SameFile(source, target) {
+			return "", fmt.Errorf("title folder rename collides: %s", wanted)
+		}
+	}
+	if err := rename(found, wanted); err != nil {
+		return "", fmt.Errorf("rename title folder: %w", err)
+	}
+	return wanted, nil
+}
+
+func findTitleDir(root, titleID string) (string, error) {
 	if err := config.RejectLinks(root); err != nil {
 		return "", err
 	}
@@ -197,9 +230,10 @@ func TitleDir(root, titleID, name string) (string, error) {
 		}
 		found = candidate
 	}
-	if found != "" {
-		return found, nil
-	}
+	return found, nil
+}
+
+func newTitleDir(root, titleID, name string) (string, error) {
 	name = CleanName(name)
 	if name == "" || name == titleID || name == "["+titleID+"]" {
 		name = "[" + titleID + "]"

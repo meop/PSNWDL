@@ -50,6 +50,7 @@ type Queue struct {
 	storage    config.Storage
 	retries    int
 	idSeq      atomic.Uint64
+	rename     func(from, to string) error
 }
 
 // NewQueue builds a queue. emitter may be NoopEmitter{}.
@@ -743,7 +744,13 @@ func (q *Queue) destinationPath(req Request) (string, error) {
 	if name == "" {
 		name = req.TitleName
 	}
-	dir, err := layout.TitleDir(titleRoot, req.TitleID, name)
+	var dir string
+	if q.titleActive(req.Mode, req.TitleID) {
+		// Renaming the folder would move files a running job is writing.
+		dir, err = layout.TitleDir(titleRoot, req.TitleID, name)
+	} else {
+		dir, err = layout.PlaceTitleDir(titleRoot, req.TitleID, name, q.renamer())
+	}
 	if err != nil {
 		return "", err
 	}
@@ -756,6 +763,33 @@ func (q *Queue) destinationPath(req Request) (string, error) {
 		return "", err
 	}
 	return destination, nil
+}
+
+// SetRenamer replaces os.Rename for renaming title folders.
+func (q *Queue) SetRenamer(rename func(from, to string) error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.rename = rename
+}
+
+func (q *Queue) renamer() func(from, to string) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.rename != nil {
+		return q.rename
+	}
+	return os.Rename
+}
+
+func (q *Queue) titleActive(mode, titleID string) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, job := range q.jobs {
+		if job.Mode == mode && job.TitleID == titleID && isActiveJobState(job.State) {
+			return true
+		}
+	}
+	return false
 }
 
 func verifySize(path string, expected int64) error {

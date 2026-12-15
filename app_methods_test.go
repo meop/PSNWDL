@@ -625,8 +625,8 @@ func TestSyncTitlePS3PreservesExistingPackages(t *testing.T) {
 	for _, id := range ids {
 		waitForJob(t, app, id, jobs.StateDone)
 	}
-	if !exists(stale) {
-		t.Fatal("sync removed an existing update")
+	if exists(stale) || !exists(titleFile(app, "BCUS98114", "00.99")) {
+		t.Fatal("sync did not keep the existing update in its renamed folder")
 	}
 	for _, version := range []string{"01.01", "01.02", "01.03"} {
 		if !exists(titleFile(app, "BCUS98114", version)) {

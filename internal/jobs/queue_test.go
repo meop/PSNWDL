@@ -687,3 +687,44 @@ func TestSonyArchiveDestinationPrefersTheGameDumpTitle(t *testing.T) {
 		t.Fatalf("path = %q, %v; want %q", got, err, want)
 	}
 }
+
+func TestSonyArchiveDestinationRenamesAnOutOfDateFolder(t *testing.T) {
+	base := t.TempDir()
+	sfo := filepath.Join(base, "Dump [CUSA00900]", "sce_sys", "param.sfo")
+	old := filepath.Join(base, "@title", "Bloodborne [CUSA00900]", "[TU-1.11]", "old.pkg")
+	for _, dir := range []string{filepath.Dir(sfo), filepath.Dir(old)} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fields := map[string]string{"TITLE_ID": "CUSA00900", "TITLE": "Bloodborne™", "CATEGORY": "gd"}
+	if err := os.WriteFile(sfo, pkgtest.SFOFields(fields), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte("kept"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	storage := config.Storage{LibraryDir: filepath.Join(base, "defaults"), Platforms: map[string]config.PlatformStorage{
+		"ps4": {TitleUpdatesDir: filepath.Join(base, "@title"), FirmwareDir: filepath.Join(base, "@firmware")},
+	}}
+	q := NewQueue(config.Network{}, storage.LibraryDir, NoopEmitter{}, activity.NewSink(nil))
+	q.SetStorage(storage)
+	request := Request{Mode: "ps4", TitleID: "CUSA00900", TitleName: "Bloodborne",
+		Update: psn.Update{Version: "01.12", URL: "https://sony.test/piece.pkg"}}
+	q.jobs["running"] = &Job{Mode: "ps4", TitleID: "CUSA00900", State: StateDownloading}
+	if got, err := q.destinationPath(request); err != nil || !strings.Contains(got, "Bloodborne [CUSA00900]") {
+		t.Fatalf("with a running job, path = %q, %v; want the existing folder", got, err)
+	}
+	delete(q.jobs, "running")
+	got, err := q.destinationPath(request)
+	folder := filepath.Join(base, "@title", "Bloodborne™ [CUSA00900]")
+	if err != nil || got != filepath.Join(folder, "[TU-1.12]", "piece.pkg") {
+		t.Fatalf("path = %q, %v", got, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(folder, "[TU-1.11]", "old.pkg")); err != nil || string(data) != "kept" {
+		t.Fatalf("existing package not moved with its folder: %q, %v", data, err)
+	}
+	if _, err := os.Stat(filepath.Dir(filepath.Dir(old))); !os.IsNotExist(err) {
+		t.Fatalf("old folder still present: %v", err)
+	}
+}
