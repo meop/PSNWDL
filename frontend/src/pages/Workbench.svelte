@@ -870,7 +870,7 @@
     <div class="workbench-panel-head">
       <div class="workbench-panel-title">
         <h2>Emulator</h2>
-        <p>Update games</p>
+        <p>Sync updates</p>
       </div>
       {#if mode === 'ps3'}
         <div class="flex flex-wrap items-center justify-end gap-2">
@@ -986,7 +986,7 @@
       {#if folders.length > 0}
         <div class="relative">
           <details open>
-            <summary class="cursor-pointer bg-surface-2 px-3 py-2 pr-20 text-fg" title={root}>
+            <summary class="library-row cursor-pointer bg-surface-2 pl-3 pr-20 text-fg" title={root}>
               {label}
             </summary>
             <ul class="divide-y divide-border">
@@ -995,14 +995,14 @@
                 {@const versions = libraryVersions(folder)}
                 <li class="relative">
                   <details>
-                    <summary class="library-summary cursor-pointer py-2 pl-7 pr-20">
+                    <summary class="library-row library-summary cursor-pointer pl-7 pr-20">
                       {@render gameLabel(name, isFirmware ? name : folder.title_id, folder.path)}
                     </summary>
-                    <ul class="bg-inset py-1 pl-12 pr-3 font-mono text-muted">
+                    <ul class="divide-y divide-border bg-inset font-mono text-muted">
                       {#each versions as version (version)}
-                        <li class="py-1">{version}</li>
+                        <li class="library-row pl-12 pr-3">{version}</li>
                       {:else}
-                        <li class="py-1">Unknown version</li>
+                        <li class="library-row pl-12 pr-3">Unknown version</li>
                       {/each}
                     </ul>
                   </details>
@@ -1019,7 +1019,7 @@
     <div class="workbench-panel-head">
       <div class="workbench-panel-title">
         <h2>Library</h2>
-        <p>Store updates</p>
+        <p>Stored updates</p>
       </div>
     </div>
 
@@ -1050,6 +1050,7 @@
 
 <style>
   .workbench {
+    --row-padding-block: 0.375rem;
     display: grid;
     grid-template-columns: minmax(24rem, 1fr) minmax(24rem, 1fr);
     grid-template-rows: minmax(17rem, 1fr) minmax(17rem, 1fr);
@@ -1137,7 +1138,7 @@
 
   td {
     border-top: 1px solid var(--c-border);
-    padding: 0.375rem 0.625rem;
+    padding: var(--row-padding-block) 0.625rem;
     vertical-align: middle;
   }
 
@@ -1158,12 +1159,15 @@
     background: var(--c-surface-2);
   }
 
+  .library-row {
+    padding-block: var(--row-padding-block);
+    line-height: 1.875rem;
+  }
+
   .library-open {
     position: absolute;
-    top: 0.25rem;
+    top: var(--row-padding-block);
     right: 0.75rem;
-    min-height: 1.5rem;
-    padding-block: 0.125rem;
   }
 
   @media (max-width: 900px) {

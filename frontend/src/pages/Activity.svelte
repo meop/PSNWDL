@@ -56,7 +56,7 @@
   <div class={embedded ? 'workbench-panel-head' : 'page-header flex items-center justify-between gap-3'}>
     <div class:workbench-panel-title={embedded}>
       <h1 class="{embedded ? '' : 'page-title'}">Activity</h1>
-      <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>View app activity</p>
+      <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>Recent events</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <button onclick={() => (paused = !paused)} class="btn btn-secondary">
