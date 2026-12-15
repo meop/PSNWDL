@@ -232,12 +232,20 @@ button, input, select, textarea {
 .workbench-panel-head {
   flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
   min-height: 3.5rem;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   border-bottom: 1px solid var(--c-border);
   padding: 0.75rem;
+}
+
+.workbench-panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
 }
 
 .workbench-panel-head :is(h1, h2) {
@@ -251,5 +259,4 @@ button, input, select, textarea {
   color: var(--c-muted-soft);
   font-size: 0.75rem;
   line-height: 1.2;
-  margin-top: 0.15rem;
 }

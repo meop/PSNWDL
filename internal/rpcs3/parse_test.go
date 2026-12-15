@@ -25,8 +25,8 @@ NPEB00301: /home/me/Games/PS3/Echochrome/
 			t.Errorf("[%d] TitleID = %q, want %q", i, entries[i].TitleID, want)
 		}
 	}
-	if entries[0].InstallDir != "/home/me/Games/PS3/Gran Turismo 5/" {
-		t.Errorf("InstallDir = %q", entries[0].InstallDir)
+	if want := filepath.FromSlash("/home/me/Games/PS3/Gran Turismo 5/"); entries[0].InstallDir != want {
+		t.Errorf("InstallDir = %q, want %q", entries[0].InstallDir, want)
 	}
 }
 

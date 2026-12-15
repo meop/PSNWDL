@@ -80,9 +80,9 @@
   let emulatorRefreshGeneration = 0
   let localRefreshGeneration = 0
   const tableLayouts = $state({
-    title: { widths: [174, 104, 90, 80, 120], minWidth: 0 },
-    firmware: { widths: [120, 120, 80, 120], minWidth: 0 },
-    emulator: { widths: [220, 150, 210], minWidth: 0 },
+    title: { widths: [0, 72, 76, 66, 98], minWidth: 0 },
+    firmware: { widths: [0, 116, 66, 98], minWidth: 0 },
+    emulator: { widths: [0, 122, 164], minWidth: 0 },
   })
   let downloadLayout = $derived(tableLayouts[source])
   let titleState = $derived(searchState[mode])
@@ -751,10 +751,19 @@
   }
 </script>
 
+{#snippet gameLabel(name: string | undefined, id: string, path?: string)}
+  <span class="game-label" title={path}>
+    <span class="min-w-0 truncate">{name || id}</span>
+    {#if name && name !== id}
+      <span class="shrink-0 font-mono text-[0.6875rem] text-muted-soft">{id}</span>
+    {/if}
+  </span>
+{/snippet}
+
 <div class="workbench">
   <section class="downloader-panel panel flex min-h-0 flex-col overflow-hidden">
     <div class="workbench-panel-head">
-      <div>
+      <div class="workbench-panel-title">
         <h2>Downloader</h2>
         <p>Download {modeLabel} updates</p>
       </div>
@@ -765,19 +774,21 @@
           refreshSource()
         }}
       >
-        <label class="flex w-28 items-center gap-1 text-xs text-muted" class:hidden={source !== 'title' || mode !== 'ps3'}>
-          <input type="checkbox" bind:checked={includeDRMFree} disabled={source !== 'title' || mode !== 'ps3'} />
-          Include DRM-free
-        </label>
-        <input
-          bind:value={titleState.titleID}
-          placeholder={mode === 'ps4' ? 'CUSA00001' : mode === 'ps_vita' ? 'PCSE00001' : 'BCUS98114'}
-          aria-label="Title ID"
-          maxlength="9"
-          disabled={source !== 'title'}
-          class="input header-control h-8 w-28 min-w-0 px-2"
-          class:invisible={source !== 'title'}
-        />
+        {#if source === 'title'}
+          {#if mode === 'ps3'}
+            <label class="flex items-center gap-1 whitespace-nowrap text-xs text-muted">
+              <input type="checkbox" bind:checked={includeDRMFree} />
+              Include DRM-free
+            </label>
+          {/if}
+          <input
+            bind:value={titleState.titleID}
+            placeholder={mode === 'ps4' ? 'CUSA00001' : mode === 'ps_vita' ? 'PCSE00001' : 'BCUS98114'}
+            aria-label="Title ID"
+            maxlength="9"
+            class="input header-control h-8 w-28 min-w-0 px-2"
+          />
+        {/if}
         <select bind:value={source} onchange={() => (downloadError = null)} aria-label="Download type" class="input header-control h-8 px-2">
           <option value="firmware">Firmware</option>
           {#if mode !== 'ps5'}<option value="title">Title</option>{/if}
@@ -813,7 +824,7 @@
         <table class="data-table table-fixed" style={downloadLayout.minWidth ? `min-width: ${downloadLayout.minWidth}px` : undefined}>
           <colgroup>
             {#each downloadLayout.widths as width, index (index)}
-              <col style={`width: ${width}px`} />
+              <col style={width ? `width: ${width}px` : undefined} />
             {/each}
           </colgroup>
           <thead>
@@ -844,10 +855,7 @@
                   </td>
                 {:else}
                   <td>
-                    {row.titleName}
-                    {#if row.titleName !== row.titleId}
-                      <div class="font-mono text-muted-soft">{row.titleId}</div>
-                    {/if}
+                    {@render gameLabel(row.titleName, row.titleId)}
                   </td>
                   <td class="font-mono">{row.systemVersion ? `v${row.systemVersion}+` : '—'}</td>
                 {/if}
@@ -862,7 +870,7 @@
                   <button
                     onclick={() => enqueueSingle(row)}
                     disabled={isQueued(row) || downloaded(row)}
-                    class="btn btn-secondary w-24 justify-center"
+                    class="btn btn-secondary min-w-0 justify-center"
                   >
                     {downloaded(row) ? 'Downloaded' : isQueued(row) ? 'Downloading' : 'Download'}
                   </button>
@@ -877,7 +885,7 @@
 
   <section class="emulator-panel panel flex min-h-0 flex-col overflow-hidden">
     <div class="workbench-panel-head">
-      <div>
+      <div class="workbench-panel-title">
         <h2>Emulator</h2>
         <p>{mode === 'ps3' ? 'Update RPCS3 games' : 'RPCS3 integration'}</p>
       </div>
@@ -940,7 +948,7 @@
           <table class="data-table table-fixed" style={tableLayouts.emulator.minWidth ? `min-width: ${tableLayouts.emulator.minWidth}px` : undefined}>
             <colgroup>
               {#each tableLayouts.emulator.widths as width, index (index)}
-                <col style={`width: ${width}px`} />
+                <col style={width ? `width: ${width}px` : undefined} />
               {/each}
             </colgroup>
             <thead>
@@ -963,8 +971,7 @@
               {#each visibleEmulatorRows as row (row.title_id)}
                 <tr>
                   <td>
-                    <div class="max-w-48 truncate" title={row.install_dir}>{row.name || row.title_id}</div>
-                    <div class="font-mono text-xs text-muted-soft">{row.title_id}</div>
+                    {@render gameLabel(row.name, row.title_id, row.install_dir)}
                   </td>
                   <td>
                     <span class="rounded px-2 py-0.5 text-xs {row.missing ? 'bg-warn-bg text-warn-fg' : STATUS_BADGE[row.status] ?? 'bg-surface-2 text-muted'}" title={row.error}>
@@ -973,18 +980,18 @@
                     </span>
                   </td>
                   <td>
-                    <div class="flex gap-2">
+                    <div class="flex justify-end gap-1">
                       <button
                         onclick={() => syncTitle(row)}
                         disabled={!canSyncRow(row) || titleDownloadInProgress(row.title_id)}
-                        class="btn btn-secondary w-24 justify-center"
+                        class="btn btn-secondary w-[4.75rem] justify-center px-1"
                       >
                         {downloadActionLabel(row)}
                       </button>
                       <button
                         onclick={() => installTitle(row.title_id)}
                         disabled={!canInstallTitle(row.title_id)}
-                        class="btn btn-secondary w-20 justify-center"
+                        class="btn btn-secondary w-[4.25rem] justify-center px-1"
                       >
                         {installActionLabel(row)}
                       </button>
@@ -1004,7 +1011,7 @@
       {#if folders.length > 0}
         <div class="relative">
           <details open>
-            <summary class="cursor-pointer bg-surface-2 px-3 py-2 pr-20 font-semibold text-fg" title={root}>
+            <summary class="cursor-pointer bg-surface-2 px-3 py-2 pr-20 text-fg" title={root}>
               {label}
             </summary>
             <ul class="divide-y divide-border">
@@ -1013,11 +1020,8 @@
                 {@const versions = libraryVersions(folder)}
                 <li class="relative">
                   <details>
-                    <summary class="cursor-pointer py-2 pl-7 pr-20 font-semibold text-fg-strong [overflow-wrap:anywhere]" title={folder.path}>
-                      {name}
-                      {#if !isFirmware && name !== folder.title_id}
-                        <span class="ml-1 font-mono font-normal text-muted-soft">{folder.title_id}</span>
-                      {/if}
+                    <summary class="library-summary cursor-pointer py-2 pl-7 pr-20">
+                      {@render gameLabel(name, isFirmware ? name : folder.title_id, folder.path)}
                     </summary>
                     <ul class="bg-inset py-1 pl-12 pr-3 font-mono text-muted">
                       {#each versions as version (version)}
@@ -1038,7 +1042,7 @@
     {/snippet}
 
     <div class="workbench-panel-head">
-      <div>
+      <div class="workbench-panel-title">
         <h2>Library</h2>
         <p>Store {modeLabel} updates</p>
       </div>
@@ -1158,8 +1162,25 @@
 
   td {
     border-top: 1px solid var(--c-border);
-    padding: 0.55rem 0.75rem;
+    padding: 0.375rem 0.625rem;
     vertical-align: middle;
+  }
+
+  :is(th, td):not(:first-child) {
+    text-align: right;
+  }
+
+  .game-label {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: baseline;
+    gap: 0.375rem;
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+
+  .library-summary .game-label {
+    max-width: calc(100% - 1rem);
   }
 
   tbody tr:hover {

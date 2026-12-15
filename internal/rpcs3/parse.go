@@ -3,6 +3,7 @@ package rpcs3
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 
 	"gopkg.in/yaml.v3"
@@ -36,7 +37,7 @@ func parseGamesYMLBytes(data []byte) ([]Entry, error) {
 
 	out := make([]Entry, 0, len(raw))
 	for tid, dir := range raw {
-		out = append(out, Entry{TitleID: tid, InstallDir: dir})
+		out = append(out, Entry{TitleID: tid, InstallDir: filepath.FromSlash(dir)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].TitleID < out[j].TitleID })
 	return out, nil

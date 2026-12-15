@@ -54,11 +54,11 @@
 
 <div class:page={!embedded} class:h-full={embedded} class:min-h-0={embedded} class:flex={embedded} class:flex-col={embedded}>
   <div class={embedded ? 'workbench-panel-head' : 'page-header flex items-center justify-between gap-3'}>
-    <div>
+    <div class:workbench-panel-title={embedded}>
       <h1 class="{embedded ? '' : 'page-title'}">Activity</h1>
       <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>View app activity</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <button onclick={() => (paused = !paused)} class="btn btn-secondary">
         {paused ? 'Resume scroll' : 'Pause scroll'}
       </button>
@@ -86,14 +86,14 @@
   {:else}
     <div
       bind:this={logContainer}
-      class="{embedded ? 'min-h-0 flex-1 rounded-none border-0' : 'h-[calc(100vh-12rem)]'} overflow-y-auto rounded border border-border bg-inset p-3 font-mono text-xs"
+      class="{embedded ? 'min-h-0 flex-1 rounded-none border-0' : 'h-[calc(100vh-12rem)]'} overflow-y-auto rounded border border-border bg-inset p-3 text-xs font-normal"
     >
       {#each filteredEntries as entry, i (`${entry.ts}-${i}`)}
         <div class="mb-1 {LEVEL_COLORS[entry.level] ?? ''}">
-          <span class="opacity-60">{formatTimestamp(entry.ts)}</span>
-          <span class="opacity-60"> {activityScopeLabel(entry.scope)}</span>
+          <span class="font-mono text-[0.6875rem] text-muted-soft">{formatTimestamp(entry.ts)}</span>
+          <span class="font-mono text-[0.6875rem] text-muted-soft"> {activityScopeLabel(entry.scope)}</span>
           {#if entry.job_id}
-            <span class="opacity-60"> [{entry.job_id}]</span>
+            <span class="font-mono text-[0.6875rem] text-muted-soft"> [{entry.job_id}]</span>
           {/if}
           <span class="ml-1">{entry.message}</span>
         </div>
