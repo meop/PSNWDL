@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var Modes = []string{"ps3", "ps4", "ps5", "ps_vita"}
+var Modes = []string{"ps3", "ps4", "ps5", "psvita"}
 
 func (s Storage) TitleRoot(mode string) string {
 	if path := strings.TrimSpace(s.Platforms[mode].TitleUpdatesDir); path != "" {

@@ -15,7 +15,7 @@
     "relative": "[TU-2.00]/Patch A.pkg"
   },
   {
-    "mode": "ps_vita",
+    "mode": "psvita",
     "version": "01.10",
     "url": "https://example.invalid/UP9000-PCSE00011_00-A0110.pkg",
     "relative": "[TU-1.10]/UP9000-PCSE00011_00-A0110.pkg"
@@ -42,7 +42,7 @@
     "relative": "us/[FW-4.93]/PS3UPDAT.PUP"
   },
   {
-    "mode": "ps_vita",
+    "mode": "psvita",
     "kind": "firmware",
     "region": "us",
     "version": "3.74",
@@ -67,7 +67,7 @@
     "relative": "us/[FW-26.04-13.40.00]/PS5UPDATE.PUP"
   },
   {
-    "mode": "ps_vita",
+    "mode": "psvita",
     "kind": "firmware",
     "region": "us",
     "version": "01.000.010",
@@ -76,7 +76,7 @@
     "relative": "us/[FW-1.000.010]/[TYPE-fonts]/PSP2UPDAT.PUP"
   },
   {
-    "mode": "ps_vita",
+    "mode": "psvita",
     "kind": "firmware",
     "region": "us",
     "version": "01.000.000",

@@ -46,7 +46,7 @@ func TestStorageRejectsBaseGameDirectory(t *testing.T) {
 
 func TestDefaultSonyPlatformKeysAndUpdateRoots(t *testing.T) {
 	storage := Storage{LibraryDir: t.TempDir()}
-	for _, mode := range []string{"ps3", "ps_vita", "ps4", "ps5"} {
+	for _, mode := range []string{"ps3", "psvita", "ps4", "ps5"} {
 		if got, want := storage.TitleRoot(mode), filepath.Join(storage.LibraryDir, mode, "@title"); got != want {
 			t.Fatalf("%s title root: %s != %s", mode, got, want)
 		}

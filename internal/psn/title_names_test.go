@@ -12,7 +12,7 @@ func TestTitleNamesFromSonyMetadata(t *testing.T) {
 	}{
 		{"ps3", "BCUS98114", parsePS3VerXML},
 		{"ps4", "CUSA00900", parsePS4VerXML},
-		{"ps_vita", "PCSE00011", parseVitaVerXML},
+		{"psvita", "PCSE00011", parseVitaVerXML},
 	} {
 		for _, element := range []string{"TITLE", "title"} {
 			t.Run(platform.mode+"/"+element, func(t *testing.T) {

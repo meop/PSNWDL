@@ -640,7 +640,7 @@ func TestEnqueue_PreservesDestinationCreatedDuringDownload(t *testing.T) {
 func TestSonyArchiveDestinationsUseConfiguredRootsAndHumanNames(t *testing.T) {
 	for _, test := range []struct{ mode, id, name, version, leaf, folder string }{
 		{"ps3", "BCUS98114", "Game", "01.05", "original.pkg", "[TU-1.05]"},
-		{"ps_vita", "PCSE00011", "Silent Hill: Book of Memories", "01.10", "server-name.pkg", "[TU-1.10]"},
+		{"psvita", "PCSE00011", "Silent Hill: Book of Memories", "01.10", "server-name.pkg", "[TU-1.10]"},
 		{"ps4", "CUSA00900", "Bloodborne", "01.12 part 2", "server-piece.pkg", "[TU-1.12]/[PART-2]"},
 	} {
 		t.Run(test.mode, func(t *testing.T) {
@@ -652,7 +652,7 @@ func TestSonyArchiveDestinationsUseConfiguredRootsAndHumanNames(t *testing.T) {
 			q.SetStorage(storage)
 			got, err := q.destinationPath(Request{Mode: test.mode, TitleID: test.id, TitleName: test.name,
 				Update: psn.Update{Version: test.version, URL: "https://sony.test/" + test.leaf}})
-			wantName := strings.ReplaceAll(test.name, ":", "-") + " [" + test.id + "]"
+			wantName := strings.ReplaceAll(test.name, ":", " -") + " [" + test.id + "]"
 			want := filepath.Join(storage.TitleRoot(test.mode), wantName, filepath.FromSlash(test.folder), test.leaf)
 			if err != nil || got != want {
 				t.Fatalf("path = %q, %v; want %q", got, err, want)

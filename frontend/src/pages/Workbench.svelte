@@ -57,7 +57,7 @@
     ps3: normalizedSource(initialDefaultDownload, 'ps3'),
     ps4: normalizedSource(initialDefaultDownload, 'ps4'),
     ps5: 'firmware',
-    ps_vita: normalizedSource(initialDefaultDownload, 'ps_vita'),
+    psvita: normalizedSource(initialDefaultDownload, 'psvita'),
   })
   let source = $state<Source>(sourceByMode[initialMode])
   let modeLabel = $derived(MODES.find((option) => option.value === mode)?.label ?? mode)
@@ -258,7 +258,7 @@
         case 'ps4':
           state.result = await SearchPS4(titleID)
           break
-        case 'ps_vita':
+        case 'psvita':
           state.result = await SearchVita(titleID)
           break
         case 'ps5':
@@ -764,7 +764,7 @@
         {#if source === 'title'}
           <input
             bind:value={titleState.titleID}
-            placeholder={mode === 'ps4' ? 'CUSA00001' : mode === 'ps_vita' ? 'PCSE00001' : 'BCUS98114'}
+            placeholder={mode === 'ps4' ? 'CUSA00001' : mode === 'psvita' ? 'PCSE00001' : 'BCUS98114'}
             aria-label="Title ID"
             maxlength="9"
             class="input header-control h-8 w-28 min-w-0 px-2"

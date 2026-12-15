@@ -434,7 +434,7 @@ func (a *App) SearchVita(tid string) (*psn.Title, error) {
 }
 
 // ListFirmware fetches the region-fanned firmware list for the given mode.
-// Modes: "ps3" | "ps4" | "ps5" | "ps_vita".
+// Modes: "ps3" | "ps4" | "ps5" | "psvita".
 func (a *App) ListFirmware(mode string) (*psn.FirmwareList, error) {
 	_, client := a.runtimeSettings()
 	switch mode {
@@ -444,7 +444,7 @@ func (a *App) ListFirmware(mode string) (*psn.FirmwareList, error) {
 		return client.LookupPS4Firmware(a.ctx)
 	case "ps5":
 		return client.LookupPS5Firmware(a.ctx)
-	case "ps_vita":
+	case "psvita":
 		return client.LookupVitaFirmware(a.ctx)
 	default:
 		return nil, fmt.Errorf("unknown mode %q", mode)
@@ -461,6 +461,17 @@ func (a *App) ResumeJob(id string) error { return a.jobs.Resume(id) }
 func (a *App) RetryJob(id string) error  { return a.jobs.Retry(a.ctx, id) }
 
 func (a *App) ListJobs() []jobs.Job { return a.jobs.List() }
+
+// DefaultArchiveRoots returns each platform's title and firmware folders under
+// libraryDir, written with this system's path separator.
+func (a *App) DefaultArchiveRoots(libraryDir string) map[string]config.PlatformStorage {
+	storage := config.Storage{LibraryDir: libraryDir}
+	roots := make(map[string]config.PlatformStorage, len(config.Modes))
+	for _, mode := range config.Modes {
+		roots[mode] = config.PlatformStorage{TitleUpdatesDir: storage.TitleRoot(mode), FirmwareDir: storage.FirmwareRoot(mode)}
+	}
+	return roots
+}
 
 func (a *App) ListDownloadLibrary() ([]downloads.Title, error) {
 	cfg, _ := a.runtimeSettings()

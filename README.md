@@ -395,7 +395,7 @@ library_dir = "/home/you/.psnwdl/library"  # fallback root for platform branches
 title_updates_dir = "" # blank: <library_dir>/ps3/@title
 firmware_dir = ""      # blank: <library_dir>/ps3/@firmware
 
-# Same two fields are available under storage.platforms.ps4, ps5 and ps_vita.
+# Same two fields are available under storage.platforms.ps4, ps5 and psvita.
 # Windows example (TOML literal strings preserve backslashes):
 # title_updates_dir = 'W:\games\playstation3\@title'
 # firmware_dir = 'W:\games\playstation3\@firmware'
@@ -409,7 +409,7 @@ verify_tls = false
 
 [ui]
 theme = "system"            # system | dark | light
-default_mode = "ps3"        # ps3 | ps4 | ps_vita | ps5
+default_mode = "ps3"        # ps3 | ps4 | psvita | ps5
 default_download = "firmware" # firmware | title
 ```
 
@@ -427,7 +427,7 @@ Set `PSNWDL_CONFIG` to override the config file path for testing or portable set
 
 Settings → Library offers separate title-update and firmware paths for PS3, PS Vita, PS4 and PS5. Blank overrides use
 `<library_dir>/<mode>/@title` and `<library_dir>/<mode>/@firmware`. Paths can be absolute local or network-share
-folders. The internal platform keys and default folder names are `ps3`, `ps_vita`, `ps4` and `ps5`; PS Vita is the
+folders. The internal platform keys and default folder names are `ps3`, `psvita`, `ps4` and `ps5`; PS Vita is the
 display label. In a shared console library, `@dlc` can hold manually managed DLC. An override is the complete output
 root, used exactly as entered: PSNWDL does not append `ps3` or `@title` to `W:\games\playstation3\@title`, nor append
 anything to a firmware root such as `W:\games\playstation3\@firmware`. Saving paths does not move existing downloads or
@@ -508,7 +508,8 @@ cd .. && wails3 build
 PSNWDL is released under the [MIT License](LICENSE). Downloaded PlayStation packages are not covered by that license:
 they remain Sony's signed content and must not be redistributed.
 
-Generated game-name labels replace filesystem-reserved characters with hyphens, remove control characters, trim
+Generated game-name labels turn a colon into ` - `, replace other filesystem-reserved characters with hyphens,
+remove control characters, trim
 dots/spaces, and prefix Windows device names with an underscore. Valid Unicode is preserved. Long generated labels are
 shortened on character boundaries while retaining title IDs, metadata tags and source-file extensions. Archive labels
 use the same rules on every host; publisher leaf filenames remain unchanged.

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import {
     AutoDetectGamesYML,
+    DefaultArchiveRoots,
     GetConfig,
     PickDirectory,
     PickGamesYML,
@@ -19,6 +20,15 @@
   let cfg = $state<config.Config | null>(null)
   let platformInputs = $state<Record<string, { title_updates_dir: string; firmware_dir: string }>>({})
   let platformErrors = $state<Record<string, string>>({})
+  let defaultRoots = $state<Record<string, config.PlatformStorage | undefined>>({})
+
+  $effect(() => {
+    const libraryDir = cfg?.storage.library_dir
+    if (libraryDir === undefined) return
+    void DefaultArchiveRoots(libraryDir).then((roots) => {
+      if (cfg?.storage.library_dir === libraryDir) defaultRoots = roots ?? {}
+    })
+  })
 
   function loadPlatformInputs(next: config.Config, previous?: config.Config) {
     for (const mode of MODES) {
@@ -404,7 +414,7 @@
                         <input
                           id={key}
                           bind:value={platformInputs[platform.value][kind]}
-                          placeholder={`${cfg.storage.library_dir}/${platform.value}/@${kind === 'firmware_dir' ? 'firmware' : 'title'}`}
+                          placeholder={defaultRoots[platform.value]?.[kind] ?? ''}
                           oninput={() => (platformErrors[key] = '')}
                           onchange={() => commitPlatform(platform.value, kind)}
                           class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"

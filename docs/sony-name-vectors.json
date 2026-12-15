@@ -1,7 +1,7 @@
 [
   {
     "name": "Game: Part/Two\\Three*?\"<>|",
-    "clean": "Game- Part-Two-Three------"
+    "clean": "Game - Part-Two-Three------"
   },
   {
     "name": "  Game\u0000\u0001  Name. ",
@@ -34,5 +34,9 @@
   {
     "name": "...  ",
     "clean": ""
+  },
+  {
+    "name": "Uncharted: The Nathan Drake Collection™",
+    "clean": "Uncharted - The Nathan Drake Collection"
   }
 ]

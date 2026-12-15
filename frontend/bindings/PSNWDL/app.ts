@@ -57,13 +57,23 @@ export function ConfigFilePath(): $CancellablePromise<string> {
     return $Call.ByID(1273835914);
 }
 
+/**
+ * DefaultArchiveRoots returns each platform's title and firmware folders under
+ * libraryDir, written with this system's path separator.
+ */
+export function DefaultArchiveRoots(libraryDir: string): $CancellablePromise<{ [_ in string]?: config$0.PlatformStorage }> {
+    return $Call.ByID(1691806389, libraryDir).then(($result: any) => {
+        return $$createType3($result);
+    });
+}
+
 export function EnqueueDownload(req: jobs$0.Request): $CancellablePromise<string> {
     return $Call.ByID(124622777, req);
 }
 
 export function GetConfig(): $CancellablePromise<config$0.Config> {
     return $Call.ByID(1200034045).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType4($result);
     });
 }
 
@@ -83,23 +93,23 @@ export function InstallTitlePKGsPS3(tid: string): $CancellablePromise<number> {
 
 export function ListDownloadLibrary(): $CancellablePromise<downloads$0.Title[]> {
     return $Call.ByID(526952512).then(($result: any) => {
-        return $$createType4($result);
+        return $$createType6($result);
     });
 }
 
 /**
  * ListFirmware fetches the region-fanned firmware list for the given mode.
- * Modes: "ps3" | "ps4" | "ps5" | "ps_vita".
+ * Modes: "ps3" | "ps4" | "ps5" | "psvita".
  */
 export function ListFirmware(mode: string): $CancellablePromise<psn$0.FirmwareList | null> {
     return $Call.ByID(3950208416, mode).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType8($result);
     });
 }
 
 export function ListJobs(): $CancellablePromise<jobs$0.Job[]> {
     return $Call.ByID(4257729417).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType10($result);
     });
 }
 
@@ -108,7 +118,7 @@ export function ListJobs(): $CancellablePromise<jobs$0.Job[]> {
  */
 export function ListRPCS3Library(): $CancellablePromise<rpcs3$0.Entry[]> {
     return $Call.ByID(2767185793).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType12($result);
     });
 }
 
@@ -129,7 +139,7 @@ export function PauseJob(id: string): $CancellablePromise<void> {
  */
 export function PendingLibraryPKGsPS3(): $CancellablePromise<{ [_ in string]?: number }> {
     return $Call.ByID(1032921658).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType13($result);
     });
 }
 
@@ -146,7 +156,7 @@ export function PickGamesYML(defaultDirectory: string): $CancellablePromise<stri
  */
 export function ReconcileTitlePS3(entry: rpcs3$0.Entry): $CancellablePromise<library$0.Row> {
     return $Call.ByID(566170611, entry).then(($result: any) => {
-        return $$createType12($result);
+        return $$createType14($result);
     });
 }
 
@@ -155,7 +165,7 @@ export function ReconcileTitlePS3(entry: rpcs3$0.Entry): $CancellablePromise<lib
  */
 export function RefreshEmulatorRowsPS3(rows: library$0.Row[]): $CancellablePromise<library$0.Row[]> {
     return $Call.ByID(159158136, rows).then(($result: any) => {
-        return $$createType13($result);
+        return $$createType15($result);
     });
 }
 
@@ -176,19 +186,19 @@ export function SaveConfig(next: config$0.Config | null): $CancellablePromise<vo
 
 export function SearchPS3(tid: string, includeDRMFree: boolean): $CancellablePromise<psn$0.Title | null> {
     return $Call.ByID(156335737, tid, includeDRMFree).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType17($result);
     });
 }
 
 export function SearchPS4(tid: string): $CancellablePromise<psn$0.Title | null> {
     return $Call.ByID(173113356, tid).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType17($result);
     });
 }
 
 export function SearchVita(tid: string): $CancellablePromise<psn$0.Title | null> {
     return $Call.ByID(1407672275, tid).then(($result: any) => {
-        return $$createType15($result);
+        return $$createType17($result);
     });
 }
 
@@ -197,7 +207,7 @@ export function SearchVita(tid: string): $CancellablePromise<psn$0.Title | null>
  */
 export function SyncAllPS3(entries: rpcs3$0.Entry[]): $CancellablePromise<string[]> {
     return $Call.ByID(2563320289, entries).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType18($result);
     });
 }
 
@@ -206,7 +216,7 @@ export function SyncAllPS3(entries: rpcs3$0.Entry[]): $CancellablePromise<string
  */
 export function SyncTitlePS3(entry: rpcs3$0.Entry): $CancellablePromise<string[]> {
     return $Call.ByID(2047523786, entry).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType18($result);
     });
 }
 
@@ -217,18 +227,20 @@ export function ValidateSettingsPath(kind: string, path: string): $CancellablePr
 // Private type creation functions
 const $$createType0 = activity$0.Entry.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = config$0.Config.createFrom;
-const $$createType3 = downloads$0.Title.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = psn$0.FirmwareList.createFrom;
-const $$createType6 = $Create.Nullable($$createType5);
-const $$createType7 = jobs$0.Job.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = rpcs3$0.Entry.createFrom;
+const $$createType2 = config$0.PlatformStorage.createFrom;
+const $$createType3 = $Create.Map($Create.Any, $$createType2);
+const $$createType4 = config$0.Config.createFrom;
+const $$createType5 = downloads$0.Title.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = psn$0.FirmwareList.createFrom;
+const $$createType8 = $Create.Nullable($$createType7);
+const $$createType9 = jobs$0.Job.createFrom;
 const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = $Create.Map($Create.Any, $Create.Any);
-const $$createType12 = library$0.Row.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = psn$0.Title.createFrom;
-const $$createType15 = $Create.Nullable($$createType14);
-const $$createType16 = $Create.Array($Create.Any);
+const $$createType11 = rpcs3$0.Entry.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = $Create.Map($Create.Any, $Create.Any);
+const $$createType14 = library$0.Row.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = psn$0.Title.createFrom;
+const $$createType17 = $Create.Nullable($$createType16);
+const $$createType18 = $Create.Array($Create.Any);

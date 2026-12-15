@@ -224,3 +224,18 @@ func TestReloadConfigFileIgnoresBadAndUnchangedFiles(t *testing.T) {
 		t.Fatal("a deleted config.toml was rewritten with defaults")
 	}
 }
+
+func TestDefaultArchiveRootsUseSystemSeparators(t *testing.T) {
+	libraryDir := filepath.Join(t.TempDir(), "library")
+	roots := (&App{}).DefaultArchiveRoots(libraryDir)
+	if len(roots) != len(config.Modes) {
+		t.Fatalf("roots = %v", roots)
+	}
+	want := config.PlatformStorage{
+		TitleUpdatesDir: filepath.Join(libraryDir, "psvita", "@title"),
+		FirmwareDir:     filepath.Join(libraryDir, "psvita", "@firmware"),
+	}
+	if roots["psvita"] != want {
+		t.Fatalf("psvita roots = %+v, want %+v", roots["psvita"], want)
+	}
+}
