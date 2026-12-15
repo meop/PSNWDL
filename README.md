@@ -401,7 +401,7 @@ firmware_dir = ""      # blank: <library_dir>/ps3/@firmware
 # firmware_dir = 'W:\games\playstation3\@firmware'
 
 [network]
-include_drm_free = false # include DRM-free alternatives in PS3 title searches
+include_drm_free = false # include DRM-free alternatives when available
 parallel_downloads = 5
 retries = 3
 timeout_seconds = 15 # metadata requests and download connection/header timeout

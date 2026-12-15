@@ -362,7 +362,7 @@
             </div>
             <span></span>
 
-            <label for="include-drm-free" class="pt-1 text-muted">Include DRM-free PS3 updates</label>
+            <label for="include-drm-free" class="pt-1 text-muted">Include DRM-free updates</label>
             <div class="pt-1">
               <input
                 id="include-drm-free"

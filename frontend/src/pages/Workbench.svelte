@@ -80,7 +80,7 @@
   const tableLayouts = $state({
     title: { widths: [0, 82, 88, 86, 102], minWidth: 490 },
     firmware: { widths: [0, 124, 86, 102], minWidth: 390 },
-    emulator: { widths: [0, 163, 96, 88], minWidth: 480 },
+    emulator: { widths: [0, 124, 96, 88], minWidth: 441 },
   })
   let downloadLayout = $derived(tableLayouts[source])
   let titleState = $derived(searchState[mode])
@@ -729,9 +729,9 @@
 
   const STATUS_LABEL: Record<string, string> = {
     checking: 'Checking',
-    all_downloaded: 'All downloaded',
-    some_downloaded: 'Some downloaded',
-    none_downloaded: 'None downloaded',
+    all_downloaded: 'All stored',
+    some_downloaded: 'Partial',
+    none_downloaded: 'Not stored',
     none: 'No updates',
     up_to_date: 'Up to date',
     unreachable: 'Check failed',
@@ -752,7 +752,7 @@
     <div class="workbench-panel-head">
       <div class="workbench-panel-title">
         <h2>Downloader</h2>
-        <p>Download {modeLabel} updates</p>
+        <p>Download updates</p>
       </div>
       <form
         class="flex min-w-0 flex-wrap items-center justify-end gap-2"
@@ -870,7 +870,7 @@
     <div class="workbench-panel-head">
       <div class="workbench-panel-title">
         <h2>Emulator</h2>
-        <p>{mode === 'ps3' ? 'Update RPCS3 games' : 'RPCS3 integration'}</p>
+        <p>Update games</p>
       </div>
       {#if mode === 'ps3'}
         <div class="flex flex-wrap items-center justify-end gap-2">
@@ -1019,7 +1019,7 @@
     <div class="workbench-panel-head">
       <div class="workbench-panel-title">
         <h2>Library</h2>
-        <p>Store {modeLabel} updates</p>
+        <p>Store updates</p>
       </div>
     </div>
 
