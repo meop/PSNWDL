@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"sort"
 	"testing"
 )
 
@@ -34,10 +35,20 @@ type Item struct {
 // SFO returns a PARAM.SFO holding TITLE_ID, APP_VER and TITLE as UTF-8
 // strings.
 func SFO(titleID, appVer, title string) []byte {
-	entries := []struct{ k, v string }{
-		{"APP_VER", appVer},
-		{"TITLE", title},
-		{"TITLE_ID", titleID},
+	return SFOFields(map[string]string{"APP_VER": appVer, "TITLE": title, "TITLE_ID": titleID})
+}
+
+// SFOFields returns a PARAM.SFO holding the given UTF-8 string fields, sorted
+// by key.
+func SFOFields(fields map[string]string) []byte {
+	keys := make([]string, 0, len(fields))
+	for key := range fields {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	entries := make([]struct{ k, v string }, len(keys))
+	for i, key := range keys {
+		entries[i].k, entries[i].v = key, fields[key]
 	}
 	const headerSize = 0x14
 	keyTableStart := headerSize + len(entries)*0x10

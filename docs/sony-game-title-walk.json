@@ -1,0 +1,46 @@
+[
+  {
+    "case": "dump beside the archive root",
+    "platform": "ps3",
+    "title_id": "BCUS98114",
+    "updates": "games/@title",
+    "dumps": {
+      "games/Any Name [BCUS98114]/PS3_GAME/PARAM.SFO": { "TITLE_ID": "BCUS98114", "TITLE": "Disc: Title", "CATEGORY": "DG" }
+    },
+    "title": "Disc: Title"
+  },
+  {
+    "case": "no dump falls back",
+    "platform": "ps3",
+    "title_id": "BCUS98114",
+    "updates": "games/@title",
+    "dumps": {
+      "games/Other [BCUS98115]/PS3_GAME/PARAM.SFO": { "TITLE_ID": "BCUS98115", "TITLE": "Other", "CATEGORY": "DG" }
+    },
+    "title": null
+  },
+  {
+    "case": "archive folders and wrong IDs are skipped",
+    "platform": "ps4",
+    "title_id": "CUSA00001",
+    "updates": "games/ps4/@title",
+    "dumps": {
+      "games/ps4/@dlc/Add-on [CUSA00001]/sce_sys/param.sfo": { "TITLE_ID": "CUSA00001", "TITLE": "Add-on", "CATEGORY": "gd" },
+      "games/ps4/A [CUSA00001]/sce_sys/param.sfo": { "TITLE_ID": "CUSA00002", "TITLE": "Mislabeled", "CATEGORY": "gd" },
+      "games/ps4/B [CUSA00001]/sce_sys/param.sfo": { "TITLE_ID": "CUSA00001", "TITLE": "Patch", "CATEGORY": "gp" },
+      "games/ps4/C [CUSA00001]/sce_sys/param.sfo": { "TITLE_ID": "CUSA00001", "TITLE": "Game™", "CATEGORY": "gd" },
+      "games/ps4/D [CUSA00001]/sce_sys/param.sfo": { "TITLE_ID": "CUSA00001", "TITLE": "Later", "CATEGORY": "gd" }
+    },
+    "title": "Game™"
+  },
+  {
+    "case": "a higher ancestor is searched",
+    "platform": "psvita",
+    "title_id": "PCSE00011",
+    "updates": "archive/vita/@title",
+    "dumps": {
+      "PCSE00011/sce_sys/param.sfo": { "TITLE_ID": "PCSE00011", "TITLE": "Vita Game", "CATEGORY": "gd" }
+    },
+    "title": "Vita Game"
+  }
+]

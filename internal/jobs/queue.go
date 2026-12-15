@@ -738,7 +738,12 @@ func (q *Queue) destinationPath(req Request) (string, error) {
 		}
 		return destination, nil
 	}
-	dir, err := layout.TitleDir(storage.TitleRoot(req.Mode), req.TitleID, req.TitleName)
+	titleRoot := storage.TitleRoot(req.Mode)
+	name := layout.GameTitle(titleRoot, req.Mode, req.TitleID)
+	if name == "" {
+		name = req.TitleName
+	}
+	dir, err := layout.TitleDir(titleRoot, req.TitleID, name)
 	if err != nil {
 		return "", err
 	}

@@ -16,6 +16,7 @@ import (
 
 	"PSNWDL/internal/activity"
 	"PSNWDL/internal/config"
+	"PSNWDL/internal/pkg/pkgtest"
 	"PSNWDL/internal/psn"
 )
 
@@ -661,5 +662,28 @@ func TestSonyArchiveDestinationsUseConfiguredRootsAndHumanNames(t *testing.T) {
 				t.Fatalf("planning created a folder: %v", err)
 			}
 		})
+	}
+}
+
+func TestSonyArchiveDestinationPrefersTheGameDumpTitle(t *testing.T) {
+	base := t.TempDir()
+	sfo := filepath.Join(base, "Dump [CUSA00900]", "sce_sys", "param.sfo")
+	if err := os.MkdirAll(filepath.Dir(sfo), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fields := map[string]string{"TITLE_ID": "CUSA00900", "TITLE": "Bloodborne™", "CATEGORY": "gd"}
+	if err := os.WriteFile(sfo, pkgtest.SFOFields(fields), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	storage := config.Storage{LibraryDir: filepath.Join(base, "defaults"), Platforms: map[string]config.PlatformStorage{
+		"ps4": {TitleUpdatesDir: filepath.Join(base, "@title"), FirmwareDir: filepath.Join(base, "@firmware")},
+	}}
+	q := NewQueue(config.Network{}, storage.LibraryDir, NoopEmitter{}, activity.NewSink(nil))
+	q.SetStorage(storage)
+	got, err := q.destinationPath(Request{Mode: "ps4", TitleID: "CUSA00900", TitleName: "Bloodborne 1.12",
+		Update: psn.Update{Version: "01.12", URL: "https://sony.test/piece.pkg"}})
+	want := filepath.Join(base, "@title", "Bloodborne [CUSA00900]", "[TU-1.12]", "piece.pkg")
+	if err != nil || got != want {
+		t.Fatalf("path = %q, %v; want %q", got, err, want)
 	}
 }

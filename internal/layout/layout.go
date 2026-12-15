@@ -3,12 +3,14 @@ package layout
 
 import (
 	"PSNWDL/internal/config"
+	"PSNWDL/internal/pkg"
 	"fmt"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -87,6 +89,74 @@ func titleComponent(label, suffix string) string {
 		units += count
 	}
 	return strings.TrimRight(label[:end], " .") + suffix
+}
+
+var gameSFOs = map[string][]string{
+	"ps3":    {filepath.Join("PS3_GAME", "PARAM.SFO"), "PARAM.SFO"},
+	"ps4":    {filepath.Join("sce_sys", "param.sfo")},
+	"psvita": {filepath.Join("sce_sys", "param.sfo")},
+}
+
+var gameCategories = map[string][]string{"ps3": {"DG", "HG"}, "ps4": {"gd"}, "psvita": {"gd"}}
+
+// GameTitle returns the TITLE of the game dump nearest above root, or "".
+// Each ancestor's subfolders whose names contain the title ID are tried in
+// sorted order; archive (@, .) folders, links and unreadable entries are
+// skipped.
+func GameTitle(root, mode, titleID string) string {
+	if gameSFOs[mode] == nil || titleID == "" {
+		return ""
+	}
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return ""
+	}
+	for dir := filepath.Dir(root); ; dir = filepath.Dir(dir) {
+		entries, err := os.ReadDir(dir)
+		if err == nil {
+			for _, entry := range entries {
+				name := entry.Name()
+				path := filepath.Join(dir, name)
+				if !strings.Contains(name, titleID) || strings.HasPrefix(name, "@") || strings.HasPrefix(name, ".") || path == root || !entry.IsDir() {
+					continue
+				}
+				if title := dumpTitle(path, mode, titleID); title != "" {
+					return title
+				}
+			}
+		}
+		if filepath.Dir(dir) == dir {
+			return ""
+		}
+	}
+}
+
+func dumpTitle(dir, mode, titleID string) string {
+	if config.RejectLinks(dir) != nil {
+		return ""
+	}
+	found := ""
+	for _, relative := range gameSFOs[mode] {
+		path := filepath.Join(dir, relative)
+		if _, err := os.Lstat(path); err == nil {
+			if found != "" {
+				return ""
+			}
+			found = path
+		}
+	}
+	if found == "" || config.RejectLinks(found) != nil {
+		return ""
+	}
+	data, err := os.ReadFile(found)
+	if err != nil || len(data) > 8<<20 {
+		return ""
+	}
+	info, err := pkg.ParseSFO(data)
+	if err != nil || info.TitleID != titleID || info.Title == "" || !slices.Contains(gameCategories[mode], info.Category) {
+		return ""
+	}
+	return info.Title
 }
 
 func TitleDir(root, titleID, name string) (string, error) {

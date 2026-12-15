@@ -463,9 +463,11 @@ consulting an emulator, verifies every package in the current Sony set, and can 
 archive under the new layout. Its tidy command verifies the files in place. PSNWDL has no automatic data migration.
 Existing flat `title/<ID>`/firmware files are left in place; the new app scans the new contract only. Do not use both
 tools as concurrent writers. The contract vectors in `docs/sony-layout.json` are tested here and mirrored in game-libs'
-`tests/fixtures/sony-layout.json`. Both tools use Sony title metadata for newly created title folders, independent of
-source-dump filenames. Shared `sony-title-names.json` vectors test this rule. game-libs selects a configured firmware
-region; PSNWDL can request several regions.
+`tests/fixtures/sony-layout.json`. Both tools name a newly created title folder from the TITLE of the game dump found by
+walking up from the title archive root: at each level, subfolders whose names contain the title ID are tried in sorted
+order, skipping `@`/`.` folders and links, and the first with a game PARAM.SFO for that ID wins. With no dump, the title
+in Sony's update listing is used. Shared `sony-game-title-walk.json` and `sony-title-names.json` vectors test this rule.
+game-libs selects a configured firmware region; PSNWDL can request several regions.
 
 PS3 title updates retain the complete server-advertised package set, not just the greatest version: some games require a
 chain of packages. Downloads remain raw signed Sony packages. RPCS3 extraction/install is a separate explicit action

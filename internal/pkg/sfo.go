@@ -7,9 +7,10 @@ import (
 
 // SFOInfo carries the PARAM.SFO fields PSNWDL uses.
 type SFOInfo struct {
-	TitleID string `json:"title_id"`
-	AppVer  string `json:"app_ver"`
-	Title   string `json:"title"`
+	TitleID  string `json:"title_id"`
+	AppVer   string `json:"app_ver"`
+	Title    string `json:"title"`
+	Category string `json:"category"`
 }
 
 // sfoMagic is the 4-byte magic at the start of every PARAM.SFO file.
@@ -76,6 +77,8 @@ func parseSFO(data []byte) (*SFOInfo, error) {
 			info.AppVer = value
 		case "TITLE":
 			info.Title = value
+		case "CATEGORY":
+			info.Category = value
 		}
 	}
 
