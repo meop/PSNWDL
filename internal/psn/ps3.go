@@ -5,7 +5,6 @@ import (
 	"crypto/tls"
 	"encoding/xml"
 	"fmt"
-
 	"io"
 	"net/http"
 	"regexp"

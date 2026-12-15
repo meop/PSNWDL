@@ -31,7 +31,7 @@ func TestParsePS4VerXML_Valid(t *testing.T) {
 		t.Fatalf("Updates len = %d, want 2", len(got.Updates))
 	}
 	if got.Updates[0].Version != "1.02" {
-		t.Errorf("Updates[0].Version = %q, want 01.02", got.Updates[0].Version)
+		t.Errorf("Updates[0].Version = %q, want 1.02", got.Updates[0].Version)
 	}
 	if got.Updates[0].Size != 204800 {
 		t.Errorf("Updates[0].Size = %d, want 204800", got.Updates[0].Size)

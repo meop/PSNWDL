@@ -31,7 +31,7 @@ func TestParseVitaVerXML_Valid(t *testing.T) {
 		t.Fatalf("Updates len = %d, want 2", len(got.Updates))
 	}
 	if got.Updates[0].Version != "1.10" {
-		t.Errorf("Updates[0].Version = %q, want 01.10", got.Updates[0].Version)
+		t.Errorf("Updates[0].Version = %q, want 1.10", got.Updates[0].Version)
 	}
 	if got.Updates[0].Size != 65536 {
 		t.Errorf("Updates[0].Size = %d, want 65536", got.Updates[0].Size)

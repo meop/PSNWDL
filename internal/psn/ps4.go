@@ -8,11 +8,11 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
-
-	"PSNWDL/internal/layout"
 	"io"
 	"net/http"
 	"strings"
+
+	"PSNWDL/internal/layout"
 )
 
 // ps4HMACKey is the HMAC-SHA256 key Sony uses to authenticate PS4 title-update

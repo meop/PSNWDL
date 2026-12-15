@@ -7,10 +7,10 @@ import (
 	"encoding/hex"
 	"encoding/xml"
 	"fmt"
-
-	"PSNWDL/internal/layout"
 	"io"
 	"net/http"
+
+	"PSNWDL/internal/layout"
 )
 
 // vitaHMACKey is the HMAC-SHA256 key Sony uses to authenticate PSVita
