@@ -362,6 +362,17 @@
             </div>
             <span></span>
 
+            <label for="include-drm-free" class="pt-1 text-muted">Include DRM-free PS3 updates</label>
+            <div class="pt-1">
+              <input
+                id="include-drm-free"
+                type="checkbox"
+                checked={cfg.network.include_drm_free}
+                onchange={(event) => setNetwork('include_drm_free', event.currentTarget.checked)}
+              />
+            </div>
+            <span></span>
+
             <label for="verify-tls" class="pt-1 text-muted">Verify TLS</label>
             <div class="pt-1">
               <input

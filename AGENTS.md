@@ -84,12 +84,13 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
    `config.toml` made outside the app is applied like a save from Settings. A Library change emits `downloads:updated`,
    and a `games.yml` or `dev_hdd0/game` change emits `rpcs3:changed`. Neither asks Sony anything: Library changes
    recompute cached Download/Emulator row state, and `rpcs3:changed` rereads `games.yml` and local title state, asking
-   the server only about titles new to the list. The full Emulator reconciliation (one PSN lookup per title) runs at
-   startup and when a Settings change points `games.yml` or `dev_hdd0/game` somewhere else. The Emulator pane's Check
-   button asks the server again about the loaded titles, since no file watch can see Sony publish an update; it does not
-   reread local files, and rows keep their state until their answer arrives. Download discovery runs only through
-   Search. There is no Refresh control and no periodic polling; a pane that needs a refresh for local changes means a
-   watched path is missing. Download and Install actions use the already-loaded Emulator rows.
+   the server only about titles new to the list. It skips unavailable game folders without editing the RPCS3 list. The
+   full Emulator reconciliation (one PSN lookup per title) runs at startup and when a Settings change points `games.yml`
+   or `dev_hdd0/game` somewhere else. The Emulator pane's Check button asks the server again about the loaded titles,
+   since no file watch can see Sony publish an update; it does not reread local files, and rows keep their state until
+   their answer arrives. Download discovery runs only through Search. There is no Refresh control and no periodic
+   polling; a pane that needs a refresh for local changes means a watched path is missing. Download and Install actions
+   use the already-loaded Emulator rows.
 
 10. **The queue is application-wide and has a header flyout.** Download and Emulator actions share one backend queue and
     one concurrency limit. The Queue button immediately left of Settings opens a dismissible flyout that shows only
@@ -112,7 +113,8 @@ events flow Go → frontend via `application.App.Event.Emit(name, payload)` and 
 
 12. **Download results keep Library matches visible but disabled.** Matching is local and reactive against the
     downloaded-library store: completion makes the matching row non-interactive and deletion enables it again when that
-    firmware/title result is currently loaded. Do not turn Library changes into fresh PSN searches.
+    firmware/title result is currently loaded. Do not turn Library changes into fresh PSN searches. PS3 title searches
+    include DRM-free alternates only when enabled in Downloader settings.
 
 13. **Emulator updates use the playable version.** Compare Sony updates and stored packages with the newer of the
     registered game's version and its patch in RPCS3. Download queues missing newer packages. Install scans the

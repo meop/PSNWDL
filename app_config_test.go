@@ -88,6 +88,7 @@ func TestSaveConfigPersistsEverySetting(t *testing.T) {
 	next.RPCS3.GamesYML = gamesYML
 	next.RPCS3.HDD0Game = hdd0Game
 	next.Storage.LibraryDir = libraryDir
+	next.Network.IncludeDRMFree = true
 	next.Network.ParallelDownloads = 9
 	next.Network.Retries = 7
 	next.Network.TimeoutSeconds = 42

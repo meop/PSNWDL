@@ -94,7 +94,7 @@ func LocalTitlePS3(entry rpcs3.Entry, hdd0Game string) LocalTitle {
 	return LocalTitle{
 		TitleID:    entry.TitleID,
 		InstallDir: entry.InstallDir,
-		Missing:    !installDirExists(entry.InstallDir),
+		Missing:    !entry.FolderExists(),
 		// No fallback to the PSN name: a title RPCS3 can't label should show
 		// the same way here.
 		Name: localTitleName(entry, hdd0Game),
@@ -175,16 +175,6 @@ func localTitleName(entry rpcs3.Entry, hdd0Game string) string {
 		return info.Title
 	}
 	return ""
-}
-
-// installDirExists reports whether installDir is an existing directory; an
-// empty one is missing.
-func installDirExists(installDir string) bool {
-	if installDir == "" {
-		return false
-	}
-	info, err := os.Stat(installDir)
-	return err == nil && info.IsDir()
 }
 
 func statusForCounts(downloaded, total int) Status {

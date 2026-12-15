@@ -487,7 +487,15 @@ func TestAutoDetectAndListRPCS3Library(t *testing.T) {
 		t.Skip("no games.yml candidates on this OS")
 	}
 	detected := candidates[0]
-	writeFile(t, detected, []byte("BLUS30001: /games/b/\nBCUS98114: /games/a/\n"))
+	data, err := json.Marshal(map[string]string{
+		"BCUS98114": t.TempDir(),
+		"BLUS30001": t.TempDir(),
+		"BCUS98115": filepath.Join(t.TempDir(), "gone"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, detected, data)
 	if got := app.AutoDetectGamesYML(); got != detected {
 		t.Fatalf("AutoDetectGamesYML = %q, want %q", got, detected)
 	}
@@ -497,7 +505,11 @@ func TestAutoDetectAndListRPCS3Library(t *testing.T) {
 	}
 
 	configured, _ := makeRPCS3Paths(t)
-	writeFile(t, configured, []byte("NPEB00001: /games/c/\n"))
+	data, err = json.Marshal(map[string]string{"NPEB00001": t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, configured, data)
 	next := app.GetConfig()
 	next.RPCS3.GamesYML = configured
 	if err := app.SaveConfig(&next); err != nil {

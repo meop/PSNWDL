@@ -63,6 +63,7 @@ export class Config {
 }
 
 export class Network {
+    "include_drm_free": boolean;
     "parallel_downloads": number;
     "retries": number;
     "timeout_seconds": number;
@@ -70,6 +71,9 @@ export class Network {
 
     /** Creates a new Network instance. */
     constructor($$source: Partial<Network> = {}) {
+        if (!("include_drm_free" in $$source)) {
+            this["include_drm_free"] = false;
+        }
         if (!("parallel_downloads" in $$source)) {
             this["parallel_downloads"] = 0;
         }

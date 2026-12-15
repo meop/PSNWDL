@@ -66,7 +66,7 @@ versions must pass its review process before becoming available on the normal fe
 
 - **Title search** — look up a Title ID (e.g. `BCUS98114`) on PS3/PS4/Vita to see the game title, firmware requirement,
   update version, and package size. Firmware requirements use release versions where Sony’s encoding is recognized. PS3
-  can optionally include DRM-free packages when Sony advertises them.
+  can include DRM-free alternates when Sony lists them. Enable this under Downloader in Settings.
 - **Latest firmware browser** — per-console firmware currently advertised by Sony's regional update lists, deduplicated
   by version.
 - **Shared download queue** — one application-wide concurrency limit covers Download and Emulator actions. The header
@@ -76,8 +76,8 @@ versions must pass its review process before becoming available on the normal fe
   alphabetical order. Game rows show the name and title ID together in Library, Downloader, and Emulator. Hover over a
   Library folder or Emulator game to see its path. Use Open to browse a Library folder.
 - **RPCS3 downloads (PS3 only)** — lists games alphabetically by their RPCS3 names and compares newer updates with the
-  Library. Download and Download all fetch the packages still needed by RPCS3. **Show missing games** reveals entries
-  whose game folders are unavailable and displays their count.
+  Library. The Download and Install columns show the actions available per game. Download all fetches the packages still
+  needed by RPCS3. The list skips entries whose folders are unavailable.
 - **RPCS3 install (PS3)** — Install and Install all install Library packages for the listed games in version order. The
   app compares package versions with both the game's version and the version installed in RPCS3. Game titles use the
   original display text. Generated archive folders omit trademark and service-mark symbols.
@@ -401,6 +401,7 @@ firmware_dir = ""      # blank: <library_dir>/ps3/@firmware
 # firmware_dir = 'W:\games\playstation3\@firmware'
 
 [network]
+include_drm_free = false # include DRM-free alternatives in PS3 title searches
 parallel_downloads = 5
 retries = 3
 timeout_seconds = 15 # metadata requests and download connection/header timeout

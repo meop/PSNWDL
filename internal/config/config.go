@@ -36,6 +36,7 @@ type PlatformStorage struct {
 }
 
 type Network struct {
+	IncludeDRMFree    bool `toml:"include_drm_free" json:"include_drm_free"`
 	ParallelDownloads int  `toml:"parallel_downloads" json:"parallel_downloads"`
 	Retries           int  `toml:"retries"            json:"retries"`
 	TimeoutSeconds    int  `toml:"timeout_seconds"     json:"timeout_seconds"`

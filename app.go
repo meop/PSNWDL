@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -472,14 +473,17 @@ func (a *App) AutoDetectGamesYML() string {
 	return rpcs3.FindGamesYML()
 }
 
-// ListRPCS3Library returns one entry per title in the configured (or
-// detected) games.yml, or an empty list and an error when there is none.
+// ListRPCS3Library returns registered games with an available game folder.
 func (a *App) ListRPCS3Library() ([]rpcs3.Entry, error) {
 	path := a.gamesYMLPath()
 	if path == "" {
 		return []rpcs3.Entry{}, fmt.Errorf("Game list is not configured")
 	}
-	return rpcs3.ParseGamesYML(path)
+	entries, err := rpcs3.ParseGamesYML(path)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(entries, func(entry rpcs3.Entry) bool { return !entry.FolderExists() }), nil
 }
 
 // gamesYMLPath is the configured games.yml, or the detected one when none is
@@ -709,7 +713,7 @@ func (a *App) pendingLibraryPKGsWithConfig(cfg *config.Config, titleID string) (
 		if titleID != "" && entry.TitleID != titleID {
 			continue
 		}
-		if psn.ValidateTitleID(entry.TitleID) != nil || library.LocalTitlePS3(entry, hdd0Game).Missing {
+		if psn.ValidateTitleID(entry.TitleID) != nil || !entry.FolderExists() {
 			continue
 		}
 		current, err := library.CurrentVersionPS3(entry, hdd0Game)

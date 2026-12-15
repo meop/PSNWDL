@@ -104,8 +104,7 @@ export function ListJobs(): $CancellablePromise<jobs$0.Job[]> {
 }
 
 /**
- * ListRPCS3Library returns one entry per title in the configured (or
- * detected) games.yml, or an empty list and an error when there is none.
+ * ListRPCS3Library returns registered games with an available game folder.
  */
 export function ListRPCS3Library(): $CancellablePromise<rpcs3$0.Entry[]> {
     return $Call.ByID(2767185793).then(($result: any) => {

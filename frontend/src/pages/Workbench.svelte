@@ -43,7 +43,7 @@
 
   type Source = 'title' | 'firmware'
   type Title = downloads.Title
-  const EMULATOR_COLUMN_LABELS = ['Game', 'Status', 'Actions']
+  const EMULATOR_COLUMN_LABELS = ['Game', 'Status', 'Download', 'Install']
   const DOWNLOAD_COLUMN_LABELS = {
     title: ['Title', 'Firmware', 'Version', 'Size', 'Action'],
     firmware: ['Region', 'Version', 'Size', 'Action'],
@@ -72,17 +72,15 @@
   let pendingPKGCount = $derived(Object.values(pendingPKGsByTitle).reduce((total, count) => total + count, 0))
   let pendingPKGError = $state<string | null>(null)
   let pendingPKGGeneration = 0
-  let includeDRMFree = $state(false)
-  let showMissingInstalls = $state(false)
   let lastMode = $state<Mode>(initialMode)
   let emulatorRefreshing = $state(false)
   let checkingServer = $state(false)
   let emulatorRefreshGeneration = 0
   let localRefreshGeneration = 0
   const tableLayouts = $state({
-    title: { widths: [0, 72, 76, 66, 98], minWidth: 0 },
-    firmware: { widths: [0, 116, 66, 98], minWidth: 0 },
-    emulator: { widths: [0, 122, 164], minWidth: 0 },
+    title: { widths: [0, 82, 88, 86, 102], minWidth: 490 },
+    firmware: { widths: [0, 124, 86, 102], minWidth: 390 },
+    emulator: { widths: [0, 163, 96, 88], minWidth: 480 },
   })
   let downloadLayout = $derived(tableLayouts[source])
   let titleState = $derived(searchState[mode])
@@ -223,9 +221,8 @@
   )
   let firmwareLibraryRoot = $derived(firmwareLibraryRegions.length > 0 ? parentPath(firmwareLibraryRegions[0].path) : '')
   let titleLibraryRoot = $derived(gameLibraryTitles.length > 0 ? parentPath(gameLibraryTitles[0].path) : '')
-  let missingInstallCount = $derived(emulatorState.rows.filter((row) => row.missing).length)
-  let visibleEmulatorRows = $derived(
-    emulatorState.rows.filter((row) => showMissingInstalls || !row.missing).sort((a, b) =>
+  let sortedEmulatorRows = $derived(
+    emulatorState.rows.filter((row) => !row.missing).sort((a, b) =>
       compareNatural(a.name || a.title_id, b.name || b.title_id) || compareNatural(a.title_id, b.title_id)
     )
   )
@@ -256,7 +253,7 @@
     try {
       switch (requestMode) {
         case 'ps3':
-          state.result = await SearchPS3(titleID, includeDRMFree)
+          state.result = await SearchPS3(titleID, appConfig.network.include_drm_free)
           break
         case 'ps4':
           state.result = await SearchPS4(titleID)
@@ -657,30 +654,20 @@
     return '—'
   }
 
-  function measureColumns(event: Event, table: keyof typeof tableLayouts): typeof tableLayouts.emulator {
-    const tableElement = (event.currentTarget as HTMLElement).closest('table')
-    const cells = tableElement ? Array.from(tableElement.querySelectorAll<HTMLTableCellElement>('thead th')) : []
-    const measured = cells.map((cell) => cell.getBoundingClientRect().width)
-    const layout = tableLayouts[table]
-    const widths = layout.widths
-    if (measured.length === widths.length) {
-      widths.splice(0, widths.length, ...measured)
-    }
-    layout.minWidth = tableElement?.getBoundingClientRect().width ?? widths.reduce((sum, width) => sum + width, 0)
-    return layout
+  function columnWidth(event: Event, fallback: number): number {
+    return (event.currentTarget as HTMLElement).closest('th')?.getBoundingClientRect().width ?? fallback
   }
 
   function resizeColumn(event: PointerEvent, table: keyof typeof tableLayouts, index: number) {
     event.preventDefault()
-    const layout = measureColumns(event, table)
-    const widths = layout.widths
+    const layout = tableLayouts[table]
+    const width = columnWidth(event, layout.widths[index])
     const initialWidth = layout.minWidth
     const startX = event.clientX
-    const starts = [...widths]
 
     const move = (nextEvent: PointerEvent) => {
-      const delta = Math.max(64 - starts[index], nextEvent.clientX - startX)
-      widths[index] = starts[index] + delta
+      const delta = Math.max(64 - width, nextEvent.clientX - startX)
+      layout.widths[index] = width + delta
       layout.minWidth = initialWidth + delta
     }
     const stop = () => {
@@ -694,12 +681,12 @@
   function resizeColumnWithKeyboard(event: KeyboardEvent, table: keyof typeof tableLayouts, index: number) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    const layout = measureColumns(event, table)
+    const layout = tableLayouts[table]
+    const width = columnWidth(event, layout.widths[index])
     const delta = event.key === 'ArrowLeft' ? -8 : 8
-    const nextWidth = Math.max(64, layout.widths[index] + delta)
-    const applied = nextWidth - layout.widths[index]
+    const nextWidth = Math.max(64, width + delta)
     layout.widths[index] = nextWidth
-    layout.minWidth += applied
+    layout.minWidth += nextWidth - width
   }
 
   function compareNatural(a: string, b: string): number {
@@ -775,12 +762,6 @@
         }}
       >
         {#if source === 'title'}
-          {#if mode === 'ps3'}
-            <label class="flex items-center gap-1 whitespace-nowrap text-xs text-muted">
-              <input type="checkbox" bind:checked={includeDRMFree} />
-              Include DRM-free
-            </label>
-          {/if}
           <input
             bind:value={titleState.titleID}
             placeholder={mode === 'ps4' ? 'CUSA00001' : mode === 'ps_vita' ? 'PCSE00001' : 'BCUS98114'}
@@ -832,13 +813,15 @@
               {#each DOWNLOAD_COLUMN_LABELS[source] as label, index (label)}
                 <th>
                   {label}
-                  <button
-                    type="button"
-                    class="column-resizer"
-                    aria-label={`Resize ${label} column`}
-                    onpointerdown={(event) => resizeColumn(event, source, index)}
-                    onkeydown={(event) => resizeColumnWithKeyboard(event, source, index)}
-                  ></button>
+                  {#if index > 0}
+                    <button
+                      type="button"
+                      class="column-resizer"
+                      aria-label={`Resize ${label} column`}
+                      onpointerdown={(event) => resizeColumn(event, source, index)}
+                      onkeydown={(event) => resizeColumnWithKeyboard(event, source, index)}
+                    ></button>
+                  {/if}
                 </th>
               {/each}
             </tr>
@@ -857,20 +840,20 @@
                   <td>
                     {@render gameLabel(row.titleName, row.titleId)}
                   </td>
-                  <td class="font-mono">{row.systemVersion ? `v${row.systemVersion}+` : '—'}</td>
+                  <td class="whitespace-nowrap font-mono">{row.systemVersion ? `v${row.systemVersion}+` : '—'}</td>
                 {/if}
-                <td class="font-mono">
+                <td class="whitespace-nowrap font-mono">
                   v{row.version}
                   {#if row.kind === 'DRM-free'}
                     <div class="font-sans text-muted">DRM-free</div>
                   {/if}
                 </td>
-                <td class="text-muted">{formatSize(row.size)}</td>
+                <td class="whitespace-nowrap text-muted">{formatSize(row.size)}</td>
                 <td>
                   <button
                     onclick={() => enqueueSingle(row)}
                     disabled={isQueued(row) || downloaded(row)}
-                    class="btn btn-secondary min-w-0 justify-center"
+                    class="btn btn-secondary w-full justify-center px-1"
                   >
                     {downloaded(row) ? 'Downloaded' : isQueued(row) ? 'Downloading' : 'Download'}
                   </button>
@@ -891,12 +874,6 @@
       </div>
       {#if mode === 'ps3'}
         <div class="flex flex-wrap items-center justify-end gap-2">
-          {#if missingInstallCount > 0}
-            <label class="flex items-center gap-1 text-xs text-muted">
-              <input type="checkbox" bind:checked={showMissingInstalls} />
-              Show missing games ({missingInstallCount})
-            </label>
-          {/if}
           <button
             onclick={syncAllNeeded}
             disabled={!canSyncAll()}
@@ -938,12 +915,8 @@
           <EmptyState message="No game list configured." />
         {:else if emulatorState.loading}
           <Loading label="Loading RPCS3 games…" />
-        {:else if emulatorState.rows.length === 0}
+        {:else if sortedEmulatorRows.length === 0}
           <EmptyState message={emulatorState.loadError ? 'No games could be loaded.' : 'No games in the RPCS3 game list.'} />
-        {:else if visibleEmulatorRows.length === 0}
-          <EmptyState
-            message={missingInstallCount === 1 ? 'The game folder was not found.' : 'The game folders were not found.'}
-          />
         {:else}
           <table class="data-table table-fixed" style={tableLayouts.emulator.minWidth ? `min-width: ${tableLayouts.emulator.minWidth}px` : undefined}>
             <colgroup>
@@ -956,46 +929,48 @@
                 {#each EMULATOR_COLUMN_LABELS as label, index (label)}
                   <th>
                     {label}
-                    <button
-                      type="button"
-                      class="column-resizer"
-                      aria-label={`Resize ${label} column`}
-                      onpointerdown={(event) => resizeColumn(event, 'emulator', index)}
-                      onkeydown={(event) => resizeColumnWithKeyboard(event, 'emulator', index)}
-                    ></button>
+                    {#if index > 0}
+                      <button
+                        type="button"
+                        class="column-resizer"
+                        aria-label={`Resize ${label} column`}
+                        onpointerdown={(event) => resizeColumn(event, 'emulator', index)}
+                        onkeydown={(event) => resizeColumnWithKeyboard(event, 'emulator', index)}
+                      ></button>
+                    {/if}
                   </th>
                 {/each}
               </tr>
             </thead>
             <tbody>
-              {#each visibleEmulatorRows as row (row.title_id)}
+              {#each sortedEmulatorRows as row (row.title_id)}
                 <tr>
                   <td>
                     {@render gameLabel(row.name, row.title_id, row.install_dir)}
                   </td>
                   <td>
-                    <span class="rounded px-2 py-0.5 text-xs {row.missing ? 'bg-warn-bg text-warn-fg' : STATUS_BADGE[row.status] ?? 'bg-surface-2 text-muted'}" title={row.error}>
-                      {row.missing ? 'Game folder missing' : STATUS_LABEL[row.status] ?? row.status}
-                      {#if !row.missing && row.update_count > 0} ({row.downloaded_count}/{row.update_count}){/if}
+                    <span class="whitespace-nowrap rounded px-1.5 py-0.5 text-xs {STATUS_BADGE[row.status] ?? 'bg-surface-2 text-muted'}" title={row.error}>
+                      {STATUS_LABEL[row.status] ?? row.status}
+                      {#if row.update_count > 0} ({row.downloaded_count}/{row.update_count}){/if}
                     </span>
                   </td>
                   <td>
-                    <div class="flex justify-end gap-1">
-                      <button
-                        onclick={() => syncTitle(row)}
-                        disabled={!canSyncRow(row) || titleDownloadInProgress(row.title_id)}
-                        class="btn btn-secondary w-[4.75rem] justify-center px-1"
-                      >
-                        {downloadActionLabel(row)}
-                      </button>
-                      <button
-                        onclick={() => installTitle(row.title_id)}
-                        disabled={!canInstallTitle(row.title_id)}
-                        class="btn btn-secondary w-[4.25rem] justify-center px-1"
-                      >
-                        {installActionLabel(row)}
-                      </button>
-                    </div>
+                    <button
+                      onclick={() => syncTitle(row)}
+                      disabled={!canSyncRow(row) || titleDownloadInProgress(row.title_id)}
+                      class="btn btn-secondary w-full justify-center px-1"
+                    >
+                      {downloadActionLabel(row)}
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      onclick={() => installTitle(row.title_id)}
+                      disabled={!canInstallTitle(row.title_id)}
+                      class="btn btn-secondary w-full justify-center px-1"
+                    >
+                      {installActionLabel(row)}
+                    </button>
                   </td>
                 </tr>
               {/each}
@@ -1124,7 +1099,7 @@
     color: var(--c-muted);
     font-size: 0.72rem;
     font-weight: 550;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem 0.625rem;
     text-align: left;
     position: sticky;
     top: 0;
@@ -1164,10 +1139,6 @@
     border-top: 1px solid var(--c-border);
     padding: 0.375rem 0.625rem;
     vertical-align: middle;
-  }
-
-  :is(th, td):not(:first-child) {
-    text-align: right;
   }
 
   .game-label {

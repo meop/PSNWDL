@@ -15,6 +15,11 @@ type Entry struct {
 	InstallDir string `json:"install_dir"`
 }
 
+func (e Entry) FolderExists() bool {
+	info, err := os.Stat(e.InstallDir)
+	return err == nil && info.IsDir()
+}
+
 // ParseGamesYML reads RPCS3's games.yml and returns one Entry per registered
 // title, sorted by title ID.
 func ParseGamesYML(path string) ([]Entry, error) {
@@ -37,7 +42,10 @@ func parseGamesYMLBytes(data []byte) ([]Entry, error) {
 
 	out := make([]Entry, 0, len(raw))
 	for tid, dir := range raw {
-		out = append(out, Entry{TitleID: tid, InstallDir: filepath.FromSlash(dir)})
+		if dir != "" {
+			dir = filepath.Clean(dir)
+		}
+		out = append(out, Entry{TitleID: tid, InstallDir: dir})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].TitleID < out[j].TitleID })
 	return out, nil

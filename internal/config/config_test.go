@@ -47,6 +47,7 @@ func TestLoadWritesFullDefaultConfigWhenMissing(t *testing.T) {
 	}
 
 	networkFields := []string{
+		"include_drm_free = false",
 		"parallel_downloads = 5",
 		"retries = 3",
 		"timeout_seconds = 15",
