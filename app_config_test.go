@@ -188,8 +188,8 @@ func TestEditedConfigFileIsApplied(t *testing.T) {
 	if got := app.GetConfig().Storage.LibraryDir; got != libraryDir {
 		t.Fatalf("library_dir = %q, want %q", got, libraryDir)
 	}
-	if _, err := os.Stat(libraryDir); err != nil {
-		t.Fatalf("edited library_dir was not created: %v", err)
+	if _, err := os.Stat(libraryDir); !os.IsNotExist(err) {
+		t.Fatalf("edited library_dir was created before any download: %v", err)
 	}
 	if !hasActivity(app, "library", "Applied settings changed in") {
 		t.Fatal("applying the edit was not narrated")

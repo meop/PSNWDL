@@ -429,11 +429,12 @@ Settings → Library offers separate title-update and firmware paths for PS3, PS
 `<library_dir>/<mode>/@title` and `<library_dir>/<mode>/@firmware`. Paths can be absolute local or network-share
 folders. The internal platform keys and default folder names are `ps3`, `psvita`, `ps4` and `ps5`; PS Vita is the
 display label. In a shared console library, `@dlc` can hold manually managed DLC. An override is the complete output
-root, used exactly as entered: PSNWDL does not append `ps3` or `@title` to `W:\games\playstation3\@title`, nor append
-anything to a firmware root such as `W:\games\playstation3\@firmware`. Saving paths does not move existing downloads or
-create empty per-title folders. Roots must be distinct and non-overlapping, without links/reparse points or base-game
-data. Do not point archive roots at an emulator's installed game tree. Existing queued jobs keep the destination they
-were given; subsequent jobs use new settings. Stop active downloads before changing a shared archive's location.
+root, used exactly as entered: PSNWDL does not append `ps3` or `@title` to `W:\games\ps3\@title`, nor append anything to
+a firmware root such as `W:\games\ps3\@firmware`. Neither starting PSNWDL nor saving paths moves existing downloads or
+creates any folder; a download creates the folders it needs. Roots must be distinct and non-overlapping, without
+links/reparse points or base-game data. Do not point archive roots at an emulator's installed game tree. Existing queued
+jobs keep the destination they were given; subsequent jobs use new settings. Stop active downloads before changing a
+shared archive's location.
 
 ```text
 <title_updates_dir>/Game name [BCUS98114]/[TU-1.05]/original-Sony-name.pkg

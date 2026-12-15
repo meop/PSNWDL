@@ -837,24 +837,23 @@ func TestStartupHelpers(t *testing.T) {
 		}
 	})
 
-	t.Run("ensureConfigLibraryDir", func(t *testing.T) {
+	t.Run("defaultConfigLibraryDir", func(t *testing.T) {
 		home := t.TempDir()
 		t.Setenv("HOME", home)
 		t.Setenv("USERPROFILE", home)
-		if err := ensureConfigLibraryDir(nil); err != nil {
+		if err := defaultConfigLibraryDir(nil); err != nil {
 			t.Fatal(err)
 		}
 		cfg := &config.Config{}
-		if err := ensureConfigLibraryDir(cfg); err != nil {
+		if err := defaultConfigLibraryDir(cfg); err != nil {
 			t.Fatal(err)
 		}
-		if want := filepath.Join(home, ".psnwdl", "library"); cfg.Storage.LibraryDir != want || !exists(want) {
-			t.Fatalf("library dir = %q (exists %v), want %q created", cfg.Storage.LibraryDir, exists(want), want)
+		if want := filepath.Join(home, ".psnwdl", "library"); cfg.Storage.LibraryDir != want || exists(want) {
+			t.Fatalf("library dir = %q (exists %v), want %q and not created", cfg.Storage.LibraryDir, exists(want), want)
 		}
-		blocked := &config.Config{Storage: config.Storage{LibraryDir: filepath.Join(home, "file", "lib")}}
-		writeFile(t, filepath.Join(home, "file"), []byte("x"))
-		if err := ensureConfigLibraryDir(blocked); err == nil {
-			t.Fatal("ensureConfigLibraryDir under a file returned no error")
+		set := &config.Config{Storage: config.Storage{LibraryDir: filepath.Join(home, "elsewhere")}}
+		if err := defaultConfigLibraryDir(set); err != nil || set.Storage.LibraryDir != filepath.Join(home, "elsewhere") || exists(set.Storage.LibraryDir) {
+			t.Fatalf("configured library dir = %q (exists %v), %v", set.Storage.LibraryDir, exists(set.Storage.LibraryDir), err)
 		}
 	})
 

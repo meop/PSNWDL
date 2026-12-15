@@ -107,7 +107,7 @@ func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) 
 	if err := validateArchiveConfig(a.cfg); err != nil {
 		return err
 	}
-	if err := ensureConfigLibraryDir(a.cfg); err != nil {
+	if err := defaultConfigLibraryDir(a.cfg); err != nil {
 		log.Printf("library dir: %v", err)
 	}
 	a.psn = a.newPSN(a.cfg.Network, a.activity)
@@ -186,7 +186,7 @@ func (a *App) reloadConfigFile() {
 		a.activity.Warnf("library", "Ignored invalid storage settings: %v", err)
 		return
 	}
-	if err := ensureConfigLibraryDir(next); err != nil {
+	if err := defaultConfigLibraryDir(next); err != nil {
 		a.activity.Warnf("library", "Ignored an edit to %s: %v", a.cfgPath, err)
 		return
 	}
@@ -331,20 +331,17 @@ func pathChanged(next, current string) bool {
 	return next != "" && next != strings.TrimSpace(current)
 }
 
-func ensureConfigLibraryDir(cfg *config.Config) error {
-	if cfg == nil {
+// defaultConfigLibraryDir fills in a blank library_dir. Folders are created
+// only when a download needs them.
+func defaultConfigLibraryDir(cfg *config.Config) error {
+	if cfg == nil || strings.TrimSpace(cfg.Storage.LibraryDir) != "" {
 		return nil
 	}
-	if strings.TrimSpace(cfg.Storage.LibraryDir) == "" {
-		libraryDir, err := config.DefaultLibraryDir()
-		if err != nil {
-			return fmt.Errorf("resolve default library dir: %w", err)
-		}
-		cfg.Storage.LibraryDir = libraryDir
+	libraryDir, err := config.DefaultLibraryDir()
+	if err != nil {
+		return fmt.Errorf("resolve default library dir: %w", err)
 	}
-	if err := os.MkdirAll(cfg.Storage.LibraryDir, 0o755); err != nil {
-		return fmt.Errorf("create %s: %w", cfg.Storage.LibraryDir, err)
-	}
+	cfg.Storage.LibraryDir = libraryDir
 	return nil
 }
 
@@ -385,7 +382,7 @@ func (a *App) SaveConfig(next *config.Config) error {
 		if err := a.ValidateSettingsPath("library", next.Storage.LibraryDir); err != nil {
 			return err
 		}
-	} else if err := ensureConfigLibraryDir(next); err != nil {
+	} else if err := defaultConfigLibraryDir(next); err != nil {
 		return err
 	}
 	if err := validateArchiveConfig(next); err != nil {
