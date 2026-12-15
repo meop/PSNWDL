@@ -132,9 +132,19 @@ func dumpTitle(dir, mode, titleID string) string {
 	if config.RejectLinks(dir) != nil {
 		return ""
 	}
-	found := ""
+	candidates := make([]string, 0, len(gameSFOs[mode]))
 	for _, relative := range gameSFOs[mode] {
-		path := filepath.Join(dir, relative)
+		candidates = append(candidates, filepath.Join(dir, relative))
+	}
+	if mode == "psvita" {
+		// Vita dumps may keep the game under app/<title ID>, as on the console.
+		apps, _ := os.ReadDir(filepath.Join(dir, "app"))
+		for _, app := range apps {
+			candidates = append(candidates, filepath.Join(dir, "app", app.Name(), "sce_sys", "param.sfo"))
+		}
+	}
+	found := ""
+	for _, path := range candidates {
 		if _, err := os.Lstat(path); err == nil {
 			if found != "" {
 				return ""

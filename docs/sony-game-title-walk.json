@@ -42,5 +42,15 @@
       "PCSE00011/sce_sys/param.sfo": { "TITLE_ID": "PCSE00011", "TITLE": "Vita Game", "CATEGORY": "gd" }
     },
     "title": "Vita Game"
+  },
+  {
+    "case": "a Vita dump keeps its game under app",
+    "platform": "psvita",
+    "title_id": "PCSA00029",
+    "updates": "games/psvita/@title",
+    "dumps": {
+      "games/psvita/Any Name (PCSA00029)/app/PCSA00029/sce_sys/param.sfo": { "TITLE_ID": "PCSA00029", "TITLE": "Vita: Title™", "CATEGORY": "gd" }
+    },
+    "title": "Vita: Title™"
   }
 ]
