@@ -1,0 +1,161 @@
+# PSNWDL design
+
+What the code does not say on its own: scope, invariants, flows, the reasons behind decisions, known limits and
+direction. The README covers what users see (install, settings, the archive layout); this file covers what a change must
+not break.
+
+## Purpose and scope
+
+PSNWDL browses and caches Sony's public update packages for PS3, PS4 and PS Vita titles, and the latest firmware for
+PS3, PS4, PS5 and PS Vita. It stores the packages verbatim, verified, in an archive on disk. For PS3 it can also install
+cached update PKGs into an RPCS3 `dev_hdd0/game` tree.
+
+It does not patch, bypass DRM, or modify a package. The only decryption is the local NPDRM unwrap that PS3 install needs
+(`internal/pkg`). PS5 title updates are not supported; PS5 supplies firmware only.
+
+It is a rework of PySN (download) and PyKG (extract and install) as one app. The first plan, in git history as
+`PLAN.md`, also proposed an auto-sync toggle, extraction chained after a download, and a manual DLC box. The shipped app
+has none of them: nothing installs automatically (see Invariants), nothing polls, and DLC is not covered.
+
+## Invariants
+
+**Only verified bytes reach the Library.** A job writes to `<dest>.part`, verifies size and SHA-1, then renames into
+place. A failed, canceled or retried download deletes only its `.part` file and leaves any completed file alone. The
+Library scan skips `.part` files, so an in-progress download is never listed. PS3 and Vita packages hash everything but
+the trailing 32-byte digest; PS4 and PS5 files, and firmware, hash the whole file when Sony supplies a hash.
+
+**Nothing installs automatically.** The queue only downloads and verifies. Install is a separate click per title or for
+all titles, and it considers only PKGs in PSNWDL's own archive, not an arbitrary folder. Installs are serialized by
+`App.installMu`, so one title's versions are never extracted by two installs at once. Within a title they run in
+ascending version order, and a failure skips that title's remaining versions. An earlier plan to chain install after
+download, and installing from any folder, were dropped; do not add an auto-install flag to `jobs.Request` or a
+post-verify install step to `Queue.run`.
+
+**Emulator downloads are exact, not "latest".** Some PS3 games need a chain of update packages, so per-title Download
+(`SyncTitlePS3`) compares the full set Sony advertises with the title's folder: it queues every missing package and
+removes unexpected files. Download all also removes PS3 title folders RPCS3 does not list. Never reduce this to a
+highest-version comparison. Removal skips anything an active job is writing into. Install, by contrast, only considers
+PKGs newer than the version in the title's installed `PARAM.SFO`.
+
+**Every storage operation uses the effective roots.** Download, scan, delete, watch, reconcile and install all resolve
+the per-platform override, else `<library_dir>/<mode>/updates/{title,firmware}`. Nothing hardcodes the fallback layout.
+
+**Configuration is published as immutable snapshots.** Readers take a snapshot under `cfgMu` and use it without holding
+the lock through file or network work. A caller's config value is cloned (including the platforms map) before it is
+published, because the caller may keep editing its copy.
+
+**PS3 PKG parsing works on real NPDRM packages.** The PS4 `PFS0` magic does not appear in PS3 PKGs, and the PS3 header
+is 128 bytes. Discovery reuses the header, decrypt and PARAM.SFO path that extraction uses, and reads only what it needs
+rather than loading a multi-GB file. Tests that touch PKG parsing must use a PS3 PKG (`internal/pkg/pkgtest` builds
+them), not a PS4 one.
+
+**Anything crossing the Go to TypeScript boundary must map in Wails' binding generator.** It has no mapping for
+`time.Time` and fails with "Not found: time.Time", so `activity.Entry.Ts` is an RFC3339 string.
+
+## Shared archive layout with game-libs
+
+PSNWDL and the standalone `game-libs` tool read and write one on-disk layout, so a library can be moved between them.
+The README's "Archive layout and game-libs interoperability" section is the user-facing description. The rules a change
+must keep:
+
+- The two tools must not write the same archive at the same time. There is no automatic migration; old flat layouts are
+  left in place and not scanned.
+- Folder naming is fixed. There are no templates or rename controls; templates belong only to game-libs' imported source
+  games.
+- Publisher leaf filenames are kept as given. Version folders carry the metadata (`[TU-version]`, `[FW-version]`,
+  `[TYPE-...]`, `[PART-n]`); packages with the same version stay distinct by filename or URL.
+- A title folder is reused when it holds exactly one bracketed title ID, even if its human label differs from Sony's
+  (for example a dump-derived name). More than one match is an error. A missing name falls back to the bare `[ID]`.
+- Generated labels are portable: reserved characters become hyphens, control characters go, dots and spaces are trimmed,
+  Windows device names get a leading underscore, valid Unicode stays, and long labels are cut on character boundaries
+  without losing the ID tag, metadata tags or source extension. The rules are the same on every host.
+- Roots are rejected when they overlap each other, contain a link or reparse point, contain base-game data
+  (`PARAM.SFO`), or overlap the RPCS3 game folder or `games.yml`. The same check runs at startup, on a Settings save and
+  on an outside edit of `config.toml`. macOS' own `/var`, `/tmp` and `/etc` aliases are the only links allowed.
+- `docs/sony-layout.json`, `docs/sony-name-vectors.json` and `docs/sony-title-names.json` are shared test vectors,
+  mirrored in game-libs. `internal/layout` tests run them; change a vector in both repositories.
+
+The reason for sharing is that the same archive is also maintained by game-libs, which verifies every package in the
+current Sony set and tidies old layouts; PSNWDL owns downloads and the explicit RPCS3 install, and game-libs never
+installs or touches emulator data.
+
+## Refresh and state flow
+
+There is no Refresh control and no periodic polling. Panes follow the files they show, through `internal/watch` and
+`App.watchConfiguredPaths`, with a 500 ms quiet period so a copy or an install is one refresh. A pane that seems to need
+a manual refresh means a path is missing from the watch targets.
+
+| Change seen                                        | Effect                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `config.toml` edited outside the app               | Loaded and applied like a Settings save; an invalid edit is ignored with an Activity warning; the app's own saves no-op  |
+| An effective archive root                          | `downloads:updated`; cached Download and Emulator row state is recomputed, with no PSN request                           |
+| `games.yml` or `dev_hdd0/game`                     | `rpcs3:changed`; local title state is reread and the server is asked only about titles new to the list                   |
+| Startup, or Settings pointing at other RPCS3 paths | Full Emulator reconciliation: one PSN lookup per title                                                                   |
+| Emulator pane's Check button                       | Asks the server again about the loaded titles only; local files are not reread, and rows keep their state until answered |
+
+The Check button exists because no file watch can see Sony publish an update. It replaced a Refresh button. Download
+discovery runs only through Search. Download and Install actions work from the Emulator rows already loaded, and
+Download results that match a Library file stay visible but disabled, updated reactively from the downloaded-library
+store; a Library change must not become a fresh PSN search.
+
+`SaveConfig` validates the RPCS3 and library paths only when they changed. It once validated them on every save, so a
+stored path that no longer existed (RPCS3 moved or uninstalled) made every save fail, including unrelated ones.
+
+## Interface decisions
+
+- The queue is application-wide: Download and Emulator actions share one backend queue and one concurrency limit. A
+  header flyout, left of Settings, shows active jobs only and drops them at a terminal state. History belongs to the
+  Activity log. No pane embeds a queue table.
+- Every subsystem narrates itself in the Activity console under one of four scopes (`psn`, `jobs`, `library`, `pkg`). A
+  scope offered as a filter with no producer is a dead control, so a new long-running operation emits under the right
+  scope.
+- First paint reflects the saved config: `App.svelte` waits for `GetConfig()` before rendering and `main.ts` applies the
+  theme before mount. Initializing the mode or theme in `onMount` caused a visible flash and a navigation bounce.
+- Colors are semantic tokens defined once in `style.css`, so light and dark are separate designs rather than a mix.
+  Primary buttons differ between themes on purpose: identical blue-with-white buttons in both were rejected.
+- TLS verification defaults off (`network.verify_tls`) because several Sony endpoints serve certificates that fail
+  desktop validation. A user can turn it on.
+- Copy rules (what to call games, packages and title IDs, how empty states read) live in `frontend/AGENTS.md`.
+
+## Build and release
+
+- `VERSION` is the only hand-edited version. The frontend reads it, and `scripts/Sync-Version.ps1` writes Wails'
+  committed platform metadata. A prerelease suffix stays in the app, Linux packages, tags and filenames; Windows and
+  macOS numeric fields get the three-part core.
+- Each toolchain version has one source that CI and the images read: `go.mod` (the `toolchain` line, and the Wails
+  module version, which the `@wailsio/runtime` version must equal), `.node-version`, and `packageManager` in
+  `frontend/package.json`. They were once pinned in several places and drifted: CI's Go differed from a developer's, and
+  the two Go releases compress PNGs differently, so locally regenerated icons failed CI's generated-files check. Build
+  `wails3` with the `go.mod` toolchain for the same reason.
+- `scripts/Generate-Icons.ps1` is the single icon source. On Windows it regenerates `build/appicon.svg`, the PNG, the
+  `.ico` and the `.icns`; the derived files are never edited by hand.
+- Releases cover Windows, Linux and macOS on x64 and ARM64, each on a native runner; the pipeline file and the README's
+  "Versioning and release builds" have the steps and filenames. The release workflow follows WinEnvEdit's signed-tag,
+  changelog and publish steps. Scoop and Chocolatey publish after stable releases only.
+- Linux targets the latest stable Debian and Rocky Linux majors (currently Debian 13 and Rocky 10). Binaries build on
+  Ubuntu 24.04 because its glibc 2.39 is no newer than either target's. GTK4 and WebKitGTK 6.0 stay dynamically linked
+  and Wails' cgo backend stays on for Linux and macOS; Windows builds with cgo off. A fully static desktop binary is not
+  supported. Before raising the baseline, run `scripts/Test-LinuxCompatibility.sh` against both distros and check their
+  GUI library versions. The script checks dependency and symbol resolution, not GUI behavior; the AppImage startup smoke
+  test covers launch.
+- The Alpine APK is a native musl build, not the Ubuntu binary repackaged. Wails does not expose its APK packager
+  (`docs/upstream/wails-nfpm-apk.md`), so the task calls nFPM directly. Remove that workaround when a pinned Wails
+  accepts `-format apk`.
+- The AppImage bundles no GTK or WebKit libraries and runs on the system's.
+- Distribution channels follow RPCS3's own footprint; `packaging/README.md` has the table and what is untested.
+
+## Limits
+
+- PS5 title updates are unsupported, and DLC is not covered.
+- Sony's update endpoints are not documented; the PS4 and Vita lookups use a fixed HMAC key taken from PySN.
+- Windows and macOS binaries are not code-signed or notarized, so SmartScreen and Gatekeeper warn. Release APKs are
+  unsigned. The AUR recipe is generated but not published, since there is no maintainer account.
+- Not exercised yet: the ARM64 runtime from an installed package, upgrades across application versions, and a clean
+  install that pulls WebView2 as a dependency (`packaging/README.md`).
+
+## Where it is headed
+
+- Replace the direct nFPM call for the Alpine APK once the pinned Wails accepts `-format apk`; upstream gaps and their
+  workarounds are tracked in `docs/upstream.md`.
+- Publish the AUR packages once a maintainer account exists. Other channels stay deferred until RPCS3 uses them
+  (`packaging/README.md`).
