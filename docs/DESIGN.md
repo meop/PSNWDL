@@ -130,8 +130,7 @@ stored path that no longer existed (RPCS3 moved or uninstalled) made every save 
 - `scripts/Generate-Icons.ps1` is the single icon source. On Windows it regenerates `build/appicon.svg`, the PNG, the
   `.ico` and the `.icns`; the derived files are never edited by hand.
 - Releases cover Windows, Linux and macOS on x64 and ARM64, each on a native runner; the pipeline file and the README's
-  "Versioning and release builds" have the steps and filenames. The release workflow follows WinEnvEdit's signed-tag,
-  changelog and publish steps. Scoop and Chocolatey publish after stable releases only.
+  "Versioning and release builds" have the steps and filenames. Scoop and Chocolatey publish after stable releases only.
 - Linux targets the latest stable Debian and Rocky Linux majors (currently Debian 13 and Rocky 10). Binaries build on
   Ubuntu 24.04 because its glibc 2.39 is no newer than either target's. GTK4 and WebKitGTK 6.0 stay dynamically linked
   and Wails' cgo backend stays on for Linux and macOS; Windows builds with cgo off. A fully static desktop binary is not

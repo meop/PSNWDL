@@ -89,7 +89,6 @@ that has no tag yet, a stable version from `main` and a pre-release version only
 - A stable release ships Windows, Linux and macOS builds for x64 and ARM64 from native runners, `SHA256SUMS` with a
   detached GPG signature, and an AUR-ready `psnwdl-bin` source package. Scoop and Chocolatey are published after stable
   releases only; a pre-release skips them.
-- Keep signed-tag, changelog and release publishing aligned with the WinEnvEdit workflow.
 - Linux release builds stay on Ubuntu 24.04 (glibc 2.39), covering Debian 13 and Rocky Linux 10, with GTK4/WebKitGTK 6.0
   dynamically linked and the Wails cgo backend on for Linux/macOS (Windows builds disable cgo). Before raising the
   baseline, run `scripts/Test-LinuxCompatibility.sh` against both distros and check their GUI library versions. Keep the
