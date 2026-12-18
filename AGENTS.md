@@ -51,8 +51,8 @@ cd .. && wails3 build
 ## Read docs/DESIGN.md first when changing
 
 - Download, verify, install or the queue: "Invariants". Nothing installs automatically; do not add an auto-install flag
-  to `jobs.Request`/`Job` or a post-verify install in `queue.run`. Emulator downloads compare the full server set, never
-  only the highest version.
+  to `jobs.Request`/`Job` or a post-verify install in `queue.run`. Emulator updates compare against the playable
+  version: the newer of the registered game's and its RPCS3 patch.
 - Storage roots, folder naming or the Library scan: "Shared archive layout with game-libs". It is a contract with
   another tool: no auto-migration, no templates, and the shared JSON vectors are tested here and mirrored in game-libs.
 - File watching, Emulator or Download pane refresh, config reload: "Refresh and state flow". No Refresh control, no
