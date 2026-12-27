@@ -52,9 +52,9 @@
   }
 </script>
 
-<div class:page={!embedded} class:h-full={embedded} class:min-h-0={embedded} class:flex={embedded} class:flex-col={embedded}>
+<div class={embedded ? 'flex h-full min-h-0 flex-col' : 'page'}>
   <div class={embedded ? 'workbench-panel-head' : 'page-header flex items-center justify-between gap-3'}>
-    <div class:workbench-panel-title={embedded}>
+    <div class={{ 'workbench-panel-title': embedded }}>
       <h1 class="{embedded ? '' : 'page-title'}">Activity</h1>
       <p class={embedded ? '' : 'mt-1 text-xs text-muted'}>Event activity</p>
     </div>

@@ -991,8 +991,8 @@
             </summary>
             <ul class="divide-y divide-border">
               {#each folders as folder (folder.path)}
-                {@const name = isFirmware ? folder.region || 'Unknown region' : folder.name || folder.title_id}
-                {@const versions = libraryVersions(folder)}
+                {const name = $derived(isFirmware ? folder.region || 'Unknown region' : folder.name || folder.title_id)}
+                {const versions = $derived(libraryVersions(folder))}
                 <li class="relative">
                   <details>
                     <summary class="library-row library-summary cursor-pointer pl-7 pr-20">

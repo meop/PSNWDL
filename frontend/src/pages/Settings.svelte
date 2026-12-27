@@ -407,8 +407,8 @@
                 <div class="panel p-4">
                   <div class="grid grid-cols-[13rem_12rem_1fr] items-start gap-x-4 gap-y-4 text-sm">
                     {#each ['firmware_dir', 'title_updates_dir'] as field}
-                      {@const kind = field as 'firmware_dir' | 'title_updates_dir'}
-                      {@const key = `${platform.value}-${kind}`}
+                      {const kind = $derived(field as 'firmware_dir' | 'title_updates_dir')}
+                      {const key = $derived(`${platform.value}-${kind}`)}
                       <label for={key} class="pt-1 text-muted">{kind === 'firmware_dir' ? 'Firmware updates' : 'Title updates'}</label>
                       <div class="col-span-2 flex min-w-0 gap-2">
                         <input
@@ -417,8 +417,7 @@
                           placeholder={defaultRoots[platform.value]?.[kind] ?? ''}
                           oninput={() => (platformErrors[key] = '')}
                           onchange={() => commitPlatform(platform.value, kind)}
-                          class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
-                          class:invalid-input={platformErrors[key]}
+                          class={['input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm', { 'invalid-input': platformErrors[key] }]}
                         />
                         <button onclick={() => browsePlatform(platform.value, kind)} class="btn btn-secondary">Browse</button>
                       </div>
@@ -450,8 +449,7 @@
                     bind:value={gamesYMLInput}
                     oninput={() => (gamesYMLError = '')}
                     onchange={commitGamesYML}
-                    class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
-                    class:invalid-input={gamesYMLError}
+                    class={['input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm', { 'invalid-input': gamesYMLError }]}
                   />
                   {#if detectedGamesYML && gamesYMLInput !== detectedGamesYML}
                     <button onclick={useDetectedGamesYML} class="btn btn-secondary">Use detected</button>
@@ -471,8 +469,7 @@
                     bind:value={hdd0Input}
                     oninput={() => (hdd0Error = '')}
                     onchange={commitHDD0Game}
-                    class="input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm"
-                    class:invalid-input={hdd0Error}
+                    class={['input path-input min-w-0 flex-1 px-2 py-1 font-mono text-sm', { 'invalid-input': hdd0Error }]}
                   />
                   <button onclick={browseHDD0Game} class="btn btn-secondary">Browse</button>
                 </div>

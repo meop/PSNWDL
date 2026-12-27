@@ -19,8 +19,10 @@ release: "1"
 contents:
   - src: "./bin/PSNWDL"
     dst: "/usr/local/bin/PSNWDL"
+
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/128x128/apps/PSNWDL.png"
+
   - src: "./build/linux/PSNWDL.desktop"
     dst: "/usr/share/applications/PSNWDL.desktop"
 
