@@ -90,6 +90,9 @@ versions must pass its review process before becoming available on the normal fe
 - **Light / dark / system theme** — applies live; persists in config.
 - **Keyboard shortcuts** — Ctrl+, (⌘, on macOS) opens Settings, Ctrl+F (⌘F) goes to the Title ID field, and Escape
   closes Settings, About or the queue.
+- **Remembers its window** — reopens where it was closed, on the same screen, maximised or not. The first time, or when
+  that screen is gone, it opens centered at the largest of 1920x1080, 1600x900 and 1280x720 that fits in 80% of the
+  primary screen.
 
 ---
 
@@ -367,10 +370,11 @@ PSNWDL/
 │   ├── library/           # games.yml reconciliation, PARAM.SFO version compare
 │   ├── pkg/               # PS3 NPDRM PKG header parse, decrypt, extract
 │   ├── psn/               # PS3/PS4/PS5/Vita update-XML + firmware fetchers
-│   └── rpcs3/             # games.yml parsing, installed-title discovery
+│   ├── rpcs3/             # games.yml parsing, installed-title discovery
+│   └── window/            # the window's kept place (window.toml) and first size
 └── frontend/
     ├── src/
-    │   ├── app/           # stores, theme, types, startup sizing
+    │   ├── app/           # stores, theme, types, shortcuts
     │   ├── components/    # shared Loading component
     │   ├── pages/         # Workbench, Activity log, Settings overlay
     │   ├── App.svelte     # shell: mode selector, settings/about overlays
@@ -424,6 +428,8 @@ Settings save. RPCS3 paths selected in Settings must point to an existing `games
 Sony endpoints use certificates that fail normal desktop validation.
 
 Set `PSNWDL_CONFIG` to override the config file path for testing or portable setups.
+
+The window's place is kept apart from the settings, in `~/.psnwdl/window.toml`, written when the window closes.
 
 ### Archive layout and game-libs interoperability
 

@@ -7,7 +7,6 @@
   import { theme, type Theme } from './app/theme.svelte'
   import { activeJobsList, wireJobEvents, hydrateJobs } from './app/jobsStore.svelte'
   import { wireActivityEvents, hydrateActivityLog } from './app/activityStore.svelte'
-  import { applyStartupWindowSize } from './app/windowSizing'
   import { shortcut } from './app/shortcuts'
   import JobQueue from './components/JobQueue.svelte'
   import Loading from './components/Loading.svelte'
@@ -35,7 +34,6 @@
 
   onMount(async () => {
     try {
-      applyStartupWindowSize().catch(console.error)
       const cfg = appConfig ?? await GetConfig()
       appConfig = cfg
       applyConfigPreferences(cfg, true)

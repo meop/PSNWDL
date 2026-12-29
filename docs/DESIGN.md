@@ -133,6 +133,21 @@ stored path that no longer existed (RPCS3 moved or uninstalled) made every save 
 - TLS verification defaults off (`network.verify_tls`) because several Sony endpoints serve certificates that fail
   desktop validation. A user can turn it on.
 - Copy rules (what to call games, packages and title IDs, how empty states read) live in `frontend/AGENTS.md`.
+- The window's place is followed in memory as it moves and written to `~/.psnwdl/window.toml` once, when the window
+  closes or the app quits, so a crash or a forced quit leaves the one before, and a drag never rewrites `config.toml`.
+  Only a place neither maximised, minimised nor full screen is taken, so a window closed maximised keeps the place it
+  had before. Its screen is kept by name, since Wails' screen ID on Windows is a monitor handle that changes between
+  runs. The window is created hidden and placed in Go once it reports `WindowRuntimeReady`, which `ApplicationStarted`
+  does not wait for, before it is shown, so it never jumps: back on its screen, moved wholly onto that screen's work
+  area and shrunk to fit it, but never below the 1280x720 the layout needs, if it is partly off it (a snapped window's
+  invisible borders make it a little larger than the screen), or, when that screen is gone or the place is off it,
+  centered on the primary screen at the largest of 1920x1080, 1600x900 and 1280x720 within 80% of its work area. On
+  Wayland, where no app can read or set its position, only the size comes back, centered on its screen. A page that
+  never reports ready still gets its window shown after 5 s. It is saved from the close hook, which runs before the
+  window is destroyed; a listener runs beside the destroy and finds it gone. Move and resize listeners run beside each
+  other, so each look at the window is numbered and one that arrives after a later one is dropped. Wails' `Maximise`
+  lifts the least size and only its own `UnMaximise` puts it back, so a window that opens maximised puts it back at
+  once.
 
 ## Build and release
 
