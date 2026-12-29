@@ -88,6 +88,8 @@ versions must pass its review process before becoming available on the normal fe
 - **Activity** — a log of every fetch, reconcile, download, verify, and extract, filterable by scope (`psn` / `jobs` /
   `library` / `pkg`).
 - **Light / dark / system theme** — applies live; persists in config.
+- **Keyboard shortcuts** — Ctrl+, (⌘, on macOS) opens Settings, Ctrl+F (⌘F) goes to the Title ID field, and Escape
+  closes Settings, About or the queue.
 
 ---
 

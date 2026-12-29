@@ -8,6 +8,7 @@
   import { activeJobsList, wireJobEvents, hydrateJobs } from './app/jobsStore.svelte'
   import { wireActivityEvents, hydrateActivityLog } from './app/activityStore.svelte'
   import { applyStartupWindowSize } from './app/windowSizing'
+  import { shortcut } from './app/shortcuts'
   import JobQueue from './components/JobQueue.svelte'
   import Loading from './components/Loading.svelte'
   import Workbench from './pages/Workbench.svelte'
@@ -82,7 +83,23 @@
     queueOpen = false
     overlay = next
   }
+
+  function onKey(e: KeyboardEvent) {
+    const s = shortcut(e)
+    if (s === 'settings' && booted) {
+      e.preventDefault()
+      openOverlay('settings')
+    } else if (s === 'close' && (overlay || queueOpen)) {
+      e.preventDefault()
+      // a field saves on change, which only its blur fires before it unmounts
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      overlay = null
+      queueOpen = false
+    }
+  }
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 <div class="flex h-full flex-col">
   <header class="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-4">
@@ -113,7 +130,7 @@
     {:else if !booted || !appConfig}
       <Loading label="Loading settings…" />
     {:else}
-      <Workbench {mode} {defaultDownload} {appConfig} />
+      <Workbench {mode} {defaultDownload} {appConfig} covered={overlay !== null || queueOpen} />
     {/if}
   </main>
 </div>

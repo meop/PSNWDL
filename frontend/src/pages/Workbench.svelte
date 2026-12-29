@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
   import { MODES, type Mode } from '../app/types'
+  import { shortcut } from '../app/shortcuts'
   import {
     AutoDetectGamesYML,
     EnqueueDownload,
@@ -39,6 +40,8 @@
     mode: Mode
     defaultDownload?: Source
     appConfig: config.Config
+    /** a panel is open over it, which keeps its keys */
+    covered?: boolean
   }
 
   type Source = 'title' | 'firmware'
@@ -49,7 +52,7 @@
     firmware: ['Region', 'Version', 'Size', 'Action'],
   }
 
-  let { mode, defaultDownload = 'firmware', appConfig }: Props = $props()
+  let { mode, defaultDownload = 'firmware', appConfig, covered = false }: Props = $props()
   const initialMode = untrack(() => mode)
   const initialDefaultDownload = untrack(() => defaultDownload)
 
@@ -91,6 +94,18 @@
   let firmwareLoading = $derived($fetching[mode] && !cachedFirmware?.list)
   let sourceError = $derived((source === 'title' ? titleState.error : null) || downloadError)
   let emulatorSyncActive = $derived(emulatorSyncJobIDs.length > 0)
+  let titleInput = $state<HTMLInputElement | null>(null)
+
+  // Find goes to the title ID field, switching to title downloads where the mode has them
+  async function onKey(e: KeyboardEvent) {
+    if (shortcut(e) !== 'find' || mode === 'ps5' || covered) return
+    e.preventDefault()
+    source = 'title'
+    downloadError = null
+    await tick()
+    titleInput?.focus()
+    titleInput?.select()
+  }
   $effect(() => {
     if (mode !== lastMode) {
       sourceByMode[lastMode] = source
@@ -738,6 +753,8 @@
   }
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 {#snippet gameLabel(name: string | undefined, id: string, path?: string)}
   <span class="game-label" title={path}>
     <span class="min-w-0 truncate">{name || id}</span>
@@ -763,6 +780,7 @@
       >
         {#if source === 'title'}
           <input
+            bind:this={titleInput}
             bind:value={titleState.titleID}
             placeholder={mode === 'ps4' ? 'CUSA00001' : mode === 'psvita' ? 'PCSE00001' : 'BCUS98114'}
             aria-label="Title ID"
