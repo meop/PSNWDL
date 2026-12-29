@@ -222,7 +222,7 @@ sudo dnf install ./psnwdl-<version>-1.x86_64.rpm
 # Arch Linux (direct prebuilt package)
 sudo pacman -U ./psnwdl-<version>-1-x86_64.pkg.tar.zst
 
-# Alpine Linux 3.23+
+# Alpine Linux 3.25+
 sudo apk add --allow-untrusted ./psnwdl_<version>-r1_x86_64.apk
 ```
 

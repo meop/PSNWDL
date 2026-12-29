@@ -4,9 +4,9 @@
 # Wails binary inside Alpine so the package never contains the Ubuntu binary.
 #
 # GO_VERSION comes from go.mod's toolchain line. ALPINE_VERSION
-# is the oldest Alpine release the package supports.
+# is the latest Alpine release.
 ARG GO_VERSION
-ARG ALPINE_VERSION=3.23
+ARG ALPINE_VERSION=3.25
 FROM golang:${GO_VERSION}-alpine${ALPINE_VERSION} AS builder
 
 ARG PNPM_VERSION
@@ -22,7 +22,7 @@ RUN apk add --no-cache \
       npm \
       pkgconf \
       webkit2gtk-6.0-dev \
-    && npm install --global "pnpm@${PNPM_VERSION}" \
+    && npm install --global --allow-scripts=pnpm "pnpm@${PNPM_VERSION}" \
     && go install "github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}" \
     && go install "github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}"
 
